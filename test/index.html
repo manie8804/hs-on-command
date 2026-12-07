@@ -362,7 +362,7 @@ canvas.pad { width: 100%; height: 190px; background: #fff; border-radius: 12px; 
       </div>
       <div class="tape"></div>
     </header>
-    <div class="demo gut" id="demoBar"><span><span id="demoLead">Staff and certificates as on the H&amp;S on Command Platform,</span> <span id="asOf"></span>.</span><button class="x" data-act="hideDemo" aria-label="Hide this note">Hide</button></div>
+    <div class="demo gut" id="demoBar"><span><span id="demoLead">Staff and certificates as on H&amp;S on Command,</span> <span id="asOf"></span>.</span><button class="x" data-act="hideDemo" aria-label="Hide this note">Hide</button></div>
     <div class="viewonly gut" id="viewOnly" hidden>View only. You can look around, but logging is switched off for your access level.</div>
     <main id="main"></main>
     <nav class="nav gut" id="nav">
@@ -476,7 +476,7 @@ function applyCompany(co) {
   Object.assign(COMPANY, DEF_COMPANY, { short: co.name }, co);
   const cn = document.getElementById('coName'); if (cn) cn.textContent = COMPANY.short || COMPANY.name;
   const lg = document.getElementById('logo'); if (lg) { lg.src = logoSrc(); lg.alt = COMPANY.short || COMPANY.name; }
-  const dl = document.getElementById('demoLead'); if (dl) dl.textContent = /harambe/i.test(COMPANY.name || '') ? 'Staff and certificates as on the H&S on Command Platform,' : 'Staff list and certificates as of';
+  const dl = document.getElementById('demoLead'); if (dl) dl.textContent = /harambe/i.test(COMPANY.name || '') ? 'Staff and certificates as on H&S on Command,' : 'Staff list and certificates as of';
   applyDocPrefix(COMPANY.docPrefix);
 }
 if (PRE_CO) applyCompany(PRE_CO);
@@ -499,7 +499,7 @@ const TASK_DEFS = [
   { id: 'airside', name: 'Airside work (ATNS)', req: ['C01', 'C58', 'C59'] },
   { id: 'fibre', name: 'Fibre splicing and testing', req: ['C01', 'C60'] },
 ];
-/* safe work procedures from the H&S on Command platform (document library §05, 15 Nov 2026), plus the activities the five
+/* safe work procedures from H&S on Command (document library §05, 15 Nov 2026), plus the activities the five
    divisions do according to the Harambe Corporate Profile 2025 and the project scopes (substations, pylons, cable pits,
    electric fences, street poles, ceilings, patrols, NAVAIDs, radar, civils, studios, transmitters, mines): per activity the
    law, competence, PPE, hazards, controls before work, safe steps, emergency action and the risk before / after controls.
@@ -1660,7 +1660,7 @@ function viewDsti() {
   return `${flowbar('DSTI', siteSub())}<div class="page gut">
     <p class="muted small">Daily Safe Task Instruction: done with the team on site before work starts, and again if the work or conditions change. The supervisor on site issues and signs it. ${esc(adminName())} reviews it from the office and does not sign it.</p>
     ${step(1, 'The work')}
-    <div class="field"><span class="lab">Activity <span class="muted small">(safe work procedures from the H&amp;S on Command Platform)</span></span><div class="seg">${mine.map(actChip).join('')}</div>
+    <div class="field"><span class="lab">Activity <span class="muted small">(safe work procedures from H&amp;S on Command)</span></span><div class="seg">${mine.map(actChip).join('')}</div>
       ${d.more || !mine.length ? `<div class="seg" style="margin-top:8px">${others.map(actChip).join('')}</div>` : '<button class="link" data-act="dsMore" style="align-self:flex-start">Show all activities</button>'}</div>
     ${o.acts.map(a => `<details class="card swp"><summary><b>${esc(a.t)}</b><span class="muted small" style="display:block">${esc(a.law)} · tap for the safe steps</span></summary><ol class="small">${a.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>`).join('')}
     <div class="field"><label for="dsTask">Today's task</label><textarea id="dsTask" placeholder="For example: install 4 cameras on the 9 m mast at the north gate" data-bind="task">${esc(d.task)}</textarea></div>
@@ -1872,7 +1872,7 @@ function sheetMenu() {
       ${isAdmin() ? `<button class="li" data-act="settings"><span class="grow"><b>Settings</b><span class="s" style="display:block">Company set-up, supervisors and PINs, people added on site, lists, company code</span></span></button>` : ''}
       ${SUPA && !ownerMode && !(CO_CFG && CO_CFG.sect) && (TEST || isAdmin()) ? `<button class="li" data-act="changeCompany"><span class="grow"><b>${state._ccArmed ? 'Tap again to leave ' + esc(COMPANY.short || COMPANY.name) : 'Change company'}</b><span class="s" style="display:block">${state._ccArmed ? 'This phone forgets the company code and signs you out' : 'Enter another company’s code'}</span></span></button>` : ''}
     </div>
-    <div class="card"><p class="eyebrow">Signed in as</p><p style="margin-top:4px"><b>${esc(ME.name)}</b>${ME.role ? ' · ' + esc(ME.role) : ''}, ${esc(COMPANY.name)}</p>${SUPA ? `<p style="margin-top:4px"><span class="chip ${isSup() ? 'good' : ''}">${state.authRole === 'admin' ? 'Safety Manager access' : state.authRole === 'supervisor' ? 'Supervisor access' : 'Worker access'}</span></p>` : ''}<p class="muted small" style="margin-top:8px">Staff and certificate dates come from the H&amp;S on Command platform as at ${esc(fmtDate(DATA.asOf))}. This is a test version: anything you log here is seen by everyone using the app.</p></div>` };
+    <div class="card"><p class="eyebrow">Signed in as</p><p style="margin-top:4px"><b>${esc(ME.name)}</b>${ME.role ? ' · ' + esc(ME.role) : ''}, ${esc(COMPANY.name)}</p>${SUPA ? `<p style="margin-top:4px"><span class="chip ${isSup() ? 'good' : ''}">${state.authRole === 'admin' ? 'Safety Manager access' : state.authRole === 'supervisor' ? 'Supervisor access' : 'Worker access'}</span></p>` : ''}<p class="muted small" style="margin-top:8px">Staff and certificate dates come from H&amp;S on Command as at ${esc(fmtDate(DATA.asOf))}. This is a test version: anything you log here is seen by everyone using the app.</p></div>` };
 }
 function sheetAlerts() {
   const before = state._alertsSeenBefore || 0; const st = state.push || 'off';
@@ -2251,7 +2251,7 @@ function workerExtras(w) {
   const out = [];
   if (w.onsite) {
     const p = w.person; const by = WORKER[p.addedBy];
-    out.push(`<div class="banner info">Added on site${by ? ' by ' + esc(by.name) : ''}${p.addedAt ? ' on ' + esc(fmtDate(p.addedAt)) : ''}. Not loaded on the H&amp;S on Command Platform yet.</div>`);
+    out.push(`<div class="banner info">Added on site${by ? ' by ' + esc(by.name) : ''}${p.addedAt ? ' on ' + esc(fmtDate(p.addedAt)) : ''}. Not loaded on H&amp;S on Command yet.</div>`);
     if (isSup()) out.push(`<dl class="kv"><dt>ID number</dt><dd class="mono">${esc(p.idNo || 'Not captured')}</dd><dt>Cellphone</dt><dd>${esc(p.cell || '—')}</dd><dt>Company</dt><dd>${esc(p.company || '—')}</dd>${p.induction ? `<dt>Site induction</dt><dd>${esc(fmtDate(p.induction.date))}</dd>` : ''}</dl>${p.idPhoto ? `<div class="thumbs"><img data-photo="${esc(p.idPhoto)}" alt="ID document"></div>` : ''}${!p.idNo && !p.idPhoto ? `<div class="banner">No ID captured yet. <button class="link" data-act="addIdSheet" data-id="${esc(p.id)}">Add ID now</button></div>` : ''}`);
   }
   if (canLead() && state.site) {
