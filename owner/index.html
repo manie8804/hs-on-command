@@ -271,11 +271,17 @@ async function doSignup(e) { e.preventDefault(); const b = e.target.querySelecto
     if (j.access_token) { keep(j, email); return route(); } S.mode = 'checkemail'; }
   catch (x) { S.err = x.code === 'signup_disabled' ? 'New accounts are closed. Sign in with the owner account.' : x.code === 'weak_password' ? 'That password is too weak. Make it longer.' : (x.message || 'Could not create the account.'); }
   view(); }
+// Supabase's sign-in server sends the QR as bare SVG markup (its own JavaScript library adds the "data:" part), so it is
+// turned into a picture here; a "data:" form is accepted too and encoded properly (a # in it would cut the picture short)
+function qrSrc(q) { if (!q) return q; let svg = null; q = String(q).trim();
+  if (q.startsWith('<')) svg = q;
+  else { const m = /^data:im(?:a)?g(?:e)?\/svg\+xml(?:;[^,]*)?,([\s\S]*)$/i.exec(q); if (!m) return q; svg = m[1]; if (!/^\s*</.test(svg)) { try { svg = decodeURIComponent(svg); } catch {} } }
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
 async function doEnroll() { S.enrolling = true;
   try { const t = await token();
     for (const f of S.unverified || []) { try { await auth('/factors/' + f.id, { method: 'DELETE', token: t }); } catch {} }
     const j = await auth('/factors', { token: t, body: { factor_type: 'totp', friendly_name: 'H&S on Command owner ' + new Date().toISOString().slice(0, 16), issuer: 'H&S on Command' } });
-    S.fid = j.id; S.qr = j.totp && j.totp.qr_code; S.secret = j.totp && j.totp.secret; S.uri = j.totp && j.totp.uri; }
+    S.fid = j.id; S.qr = qrSrc(j.totp && j.totp.qr_code); S.secret = j.totp && j.totp.secret; S.uri = j.totp && j.totp.uri; }
   catch (x) { S.err = 'Could not start the code set-up: ' + x.message; }
   S.enrolling = false; view(); }
 async function verify(fid, code) { const t = await token(); const ch = await auth('/factors/' + fid + '/challenge', { token: t, body: {} });
