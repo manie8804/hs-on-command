@@ -1,6 +1,6 @@
 {
- "name": "H&S on Command",
- "short_name": "H&S on Command",
+ "name": "H&S on Command Mobile",
+ "short_name": "H&S Mobile",
  "id": "hs-on-command-owner",
  "start_url": "./",
  "scope": "../",

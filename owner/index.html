@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#111316">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="H&amp;S on Command">
+<meta name="apple-mobile-web-app-title" content="H&amp;S Mobile">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<title>H&amp;S on Command</title>
+<title>H&amp;S on Command Mobile</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -30,7 +30,7 @@ html, body { margin: 0; }
 body { background: var(--ground); color: var(--ink); font: 16px/1.45 var(--font-body); min-height: 100vh; }
 header { background: var(--chrome); color: var(--chrome-ink); padding: calc(12px + env(safe-area-inset-top)) 16px 12px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 5; }
 header img { width: 38px; height: 38px; border-radius: 9px; background: #fff; }
-header b { font: 700 1.3rem/1 var(--font-display); letter-spacing: .01em; display: block; }
+header b { font: 700 clamp(1.05rem, 5vw, 1.3rem)/1 var(--font-display); letter-spacing: .01em; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 header span { font-size: .78rem; opacity: .75; }
 header .grow { flex: 1; min-width: 0; }
 header button { background: none; border: 1px solid rgba(255,255,255,.35); color: var(--chrome-ink); border-radius: 8px; padding: 6px 10px; font: 600 .85rem var(--font-body); cursor: pointer; }
@@ -89,7 +89,7 @@ textarea { min-height: 70px; resize: vertical; }
 </style>
 </head>
 <body>
-<header><img src="icon-192.png" alt=""><div class="grow"><b>H&amp;S on Command</b><span id="who">Owner</span></div><button id="out" hidden>Sign out</button></header>
+<header><img src="icon-192.png" alt=""><div class="grow"><b>H&amp;S on Command Mobile</b><span id="who">Owner</span></div><button id="out" hidden>Sign out</button></header>
 <main id="main"><p class="muted">Loading…</p></main>
 <script src="../config.js"></script>
 <script>
