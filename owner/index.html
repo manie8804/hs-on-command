@@ -13,18 +13,19 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap">
 <style>
 :root {
-  --ground: #ececec; --surface: #fff; --surface-2: #f3f3f3; --ink: #14181b; --ink-2: #48525a; --muted: #6f7a83; --line: #d6d6d6;
-  --chrome: #111316; --chrome-ink: #f3f5f6; --good: #1d8549; --good-bg: #e1f2e7; --warn: #a96400; --warn-bg: #fcefd6; --bad: #c42e2e; --bad-bg: #fae3e1;
-  --r: 14px; --r-sm: 10px; --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif; --font-body: "Barlow", "Segoe UI", system-ui, sans-serif;
+  /* the same look as H&S on Command (desktop) and H&S on Command Mobile */
+  --ground: #eef2f5; --surface: #fff; --surface-2: #f6f8fa; --ink: #151a23; --ink-2: #3f4c58; --muted: #5d6b76; --line: #dbe3e8;
+  --chrome: #151a23; --chrome-ink: #ffffff; --good: #0f9d58; --good-bg: #d8f0e4; --warn: #c77700; --warn-bg: #ffefcf; --bad: #cf2f24; --bad-bg: #fadcd9;
+  --r: 12px; --r-sm: 9px; --font-display: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --ground: #0e1113; --surface: #171b1e; --surface-2: #1f2428; --ink: #eef1f3; --ink-2: #bac2c8; --muted: #87929a; --line: #2c3338;
-  --chrome: #090b0d; --good: #45c97b; --good-bg: #12301e; --warn: #f0a531; --warn-bg: #382810; --bad: #ff6b63; --bad-bg: #3a1715; color-scheme: dark; } }
-:root[data-theme="dark"] { --ground: #0e1113; --surface: #171b1e; --surface-2: #1f2428; --ink: #eef1f3; --ink-2: #bac2c8; --muted: #87929a; --line: #2c3338;
-  --chrome: #090b0d; --good: #45c97b; --good-bg: #12301e; --warn: #f0a531; --warn-bg: #382810; --bad: #ff6b63; --bad-bg: #3a1715; color-scheme: dark; }
+  --ground: #0d1118; --surface: #151a23; --surface-2: #1c2430; --ink: #e8eef3; --ink-2: #c3cdd6; --muted: #9aa8b4; --line: #28313d;
+  --chrome: #0a0e14; --good: #45c97b; --good-bg: #12301e; --warn: #f0a531; --warn-bg: #382810; --bad: #ff6b63; --bad-bg: #3a1715; color-scheme: dark; } }
+:root[data-theme="dark"] { --ground: #0d1118; --surface: #151a23; --surface-2: #1c2430; --ink: #e8eef3; --ink-2: #c3cdd6; --muted: #9aa8b4; --line: #28313d;
+  --chrome: #0a0e14; --good: #45c97b; --good-bg: #12301e; --warn: #f0a531; --warn-bg: #382810; --bad: #ff6b63; --bad-bg: #3a1715; color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { background: var(--ground); color: var(--ink); font: 16px/1.45 var(--font-body); min-height: 100vh; }
@@ -35,7 +36,7 @@ header span { font-size: .78rem; opacity: .75; }
 header .grow { flex: 1; min-width: 0; }
 header button { background: none; border: 1px solid rgba(255,255,255,.35); color: var(--chrome-ink); border-radius: 8px; padding: 6px 10px; font: 600 .85rem var(--font-body); cursor: pointer; }
 main { max-width: 980px; margin: 0 auto; padding: 18px 16px calc(48px + env(safe-area-inset-bottom)); display: grid; gap: 16px; }
-h1 { font: 700 1.9rem/1.1 var(--font-display); margin: 2px 0 0; }
+h1 { font: 800 1.6rem/1.15 var(--font-display); letter-spacing: -.02em; margin: 2px 0 0; }
 h2 { font: 700 1.3rem/1.15 var(--font-display); margin: 0; }
 p { margin: 0; }
 .muted { color: var(--muted); } .small { font-size: .86rem; }
