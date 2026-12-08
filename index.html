@@ -1437,10 +1437,26 @@ function viewCode() {
     <p class="muted small">You can also paste your whole personal link here. No link yet? Ask the Safety Manager.</p>
   </div>`;
 }
+const PIN_MSG = { format: 'A PIN is 4 digits.', easy: 'That PIN is too easy to guess. Avoid 1111, 1234 and the like.', wrong: 'Your current PIN is not right. After 5 wrong tries it locks for 15 minutes.',
+  locked: 'Too many wrong tries. Wait 15 minutes, or ask the Safety Manager to clear your PIN.', link: 'Open the app with your own personal link to choose a PIN.', worker: 'You are not set up as a supervisor.', same: 'The two PINs are not the same.' };
+const levelWord = r => r === 'admin' ? 'the Safety Manager' : ({ Executive: 'an executive', 'Division manager': 'a division manager' })[levelOf(ME.id)] || 'a supervisor';
 function viewPin() {
   const r = roleOf(ME.id);
+  if (personal() && ROLES[ME.id] && !ROLES[ME.id].hasPin) return `<div class="signin gut">
+    <div class="hero"><img src="${logoSrc()}" alt="${esc(COMPANY.short)}"><h1>${esc(ME.name)}</h1><p>You are set up as ${levelWord(r)}. Choose your own 4-digit PIN. This phone or laptop then remembers you for a year; you need the PIN again only on a new device.</p></div>
+    <form id="pinNewForm" class="stack" style="gap:10px" autocomplete="off">
+      <label for="pinNew1" class="lab" style="font-weight:700;font-size:.9rem">Choose a PIN</label>
+      <input id="pinNew1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="••••">
+      <label for="pinNew2" class="lab" style="font-weight:700;font-size:.9rem">Type it again</label>
+      <input id="pinNew2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="••••">
+      ${state.pinErr ? `<p class="small" style="color:var(--bad);font-weight:600" role="alert">${esc(state.pinErr)}</p>` : ''}
+      <p class="muted small">Not 1111, 1234 or the like. Keep it to yourself: it gives ${r === 'admin' ? 'Safety Manager' : 'supervisor'} access in your name.</p>
+      <button class="btn dark block" type="submit">Save my PIN and sign in</button>
+    </form>
+    <button class="btn ghost block" data-act="skipPin">Later (worker access for now)</button>
+  </div>`;
   return `<div class="signin gut">
-    <div class="hero"><img src="${logoSrc()}" alt="${esc(COMPANY.short)}"><h1>${esc(ME.name)}</h1><p>You are set up as ${r === 'admin' ? 'the Safety Manager' : 'a supervisor'}. Enter your 4-digit PIN to sign in.</p></div>
+    <div class="hero"><img src="${logoSrc()}" alt="${esc(COMPANY.short)}"><h1>${esc(ME.name)}</h1><p>You are set up as ${levelWord(r)}. Enter your 4-digit PIN to sign in.${personal() ? ' This device then remembers you for a year.' : ''}</p></div>
     <form id="pinForm" class="stack" style="gap:10px" autocomplete="off">
       <label for="pinInput" class="lab" style="font-weight:700;font-size:.9rem">PIN</label>
       <input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••">
@@ -1449,14 +1465,41 @@ function viewPin() {
       <button class="btn dark block" type="submit">Sign in</button>
     </form>
     <button class="btn ghost block" data-act="skipPin">Continue without PIN (worker access)</button>
-    ${personal() ? '' : `<button class="link" data-act="changeUser" style="align-self:center">Not ${esc(ME.name.split(' ')[0])}? Change user</button>`}
+    ${personal() ? '<p class="muted small" style="text-align:center">Forgot your PIN? Ask the Safety Manager to clear it, then choose a new one here.</p>' : `<button class="link" data-act="changeUser" style="align-self:center">Not ${esc(ME.name.split(' ')[0])}? Change user</button>`}
   </div>`;
+}
+function pinIn(r) {   // signed in with a PIN: carry on with supervisor (or higher) access
+  setTok(r.token, r.role); state.needPin = false; state.pinErr = ''; if (ROLES[ME.id]) ROLES[ME.id].hasPin = true;
+  buildSites(); render(); state._evSig = ''; pushSync(); loadActivity(); maybeOpenAlerts(); refreshBoot(); pullRecords(); loadFeed();
+  toast(r.role === 'admin' ? 'Signed in as Safety Manager' : 'Signed in as ' + levelOf(ME.id).toLowerCase());
+}
+async function submitMyPin() {
+  const s = state.sheet; const o = ($('#myPinOld') || {}).value || '', a = ($('#myPin1') || {}).value || '', b = ($('#myPin2') || {}).value || '';
+  if (!/^\d{4}$/.test(a)) { s.err = PIN_MSG.format; renderSheet(); return; }
+  if (a !== b) { s.err = PIN_MSG.same; renderSheet(); return; }
+  try { const r = await rpc('hs_pin_own', { pin: a, old: o });
+    if (r && r.token) { setTok(r.token, r.role); state.sheet = null; renderSheet(); toast('New PIN saved'); return; }
+    s.err = PIN_MSG[r && r.error] || 'Could not save the PIN. Try again.';
+  } catch { s.err = 'Could not reach the server. Check your signal and try again.'; }
+  renderSheet();
+}
+async function submitPinNew(a, b) {
+  a = String(a || '').trim(); b = String(b || '').trim();
+  if (!/^\d{4}$/.test(a)) { state.pinErr = PIN_MSG.format; render(); return; }
+  if (a !== b) { state.pinErr = PIN_MSG.same; render(); return; }
+  const btn = $('#pinNewForm button'); if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  try { const r = await rpc('hs_pin_own', { pin: a });
+    if (r && r.token) { pinIn(r); toast('PIN saved. You are signed in.'); return; }
+    state.pinErr = PIN_MSG[r && r.error] || 'Could not save the PIN. Try again.';
+  } catch { state.pinErr = 'Could not reach the server. Check your signal and try again.'; }
+  render();
 }
 async function submitPin(pin) {
   const btn = $('#pinForm button'); if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
   try {
     const r = await rpc('hs_login', { pid: ME.id, pin: String(pin || '').trim() }); if (r && r.error === 'other') { state.pinErr = 'This app is signed in with another person’s link. Use your own link.'; render(); return; }
-    if (r && r.token) { setTok(r.token, r.role); state.needPin = false; state.pinErr = ''; buildSites(); render(); state._evSig = ''; pushSync(); loadActivity(); maybeOpenAlerts(); refreshBoot(); pullRecords(); loadFeed(); toast(r.role === 'admin' ? 'Signed in as Safety Manager' : 'Signed in as ' + levelOf(ME.id).toLowerCase()); return; }
+    if (r && r.error === 'nopin' && personal()) { if (ROLES[ME.id]) ROLES[ME.id].hasPin = false; state.pinErr = ''; render(); return; }   // cleared: choose a new one
+    if (r && r.token) { pinIn(r); return; }
     state.pinErr = { wrong: 'That PIN is not right. After 5 wrong tries the account locks for 15 minutes.', locked: 'Too many wrong tries. Wait 15 minutes, or ask the Safety Manager to set a new PIN.', nopin: 'Your PIN has not been set yet. Ask the Safety Manager. You can carry on with worker access.', worker: 'You are not set up as a supervisor. Carry on with worker access.' }[r && r.error] || 'Could not sign in. Try again.';
   } catch { state.pinErr = 'Could not reach the server. Check your signal and try again.'; }
   render();
@@ -1927,6 +1970,13 @@ function renderSheet() {
   if (s.kind === 'qrcards') ({ title, body } = sheetQrCards());
   if (s.kind === 'menu') ({ title, body } = sheetMenu());
   if (s.kind === 'mylink') ({ title, body } = sheetMyLink());
+  if (s.kind === 'mypin') ({ title, body } = { title: 'Change my PIN', body: `<form id="myPinForm" class="stack" style="gap:10px" autocomplete="off">
+      <div class="field"><label for="myPinOld">Current PIN</label><input id="myPinOld" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password"></div>
+      <div class="field"><label for="myPin1">New PIN</label><input id="myPin1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></div>
+      <div class="field"><label for="myPin2">New PIN again</label><input id="myPin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></div>
+      ${s.err ? `<p class="small" style="color:var(--bad);font-weight:600" role="alert">${esc(s.err)}</p>` : ''}
+      <p class="muted small">Your other devices will ask for the new PIN.</p>
+      <button class="btn dark block" type="submit">Save new PIN</button></form>` });
   if (s.kind === 'alerts') ({ title, body } = sheetAlerts());
   if (s.kind === 'push') ({ title, body } = sheetPush(s));
   if (s.kind === 'team') ({ title, body } = sheetTeam(s));
@@ -2102,6 +2152,7 @@ function sheetMenu() {
       ${SUPA ? `<button class="li" data-act="pushSheet"><span class="grow"><b>Notifications</b><span class="s" style="display:block">${esc(PUSH_TXT[state.push || 'off'] || '')}</span></span>${state.push === 'on' ? '<span class="chip good">On</span>' : '<span class="chip">Off</span>'}</button>` : ''}
       ${TEST || isDemo() || !SUPA ? `<button class="toggle" data-act="simOffline"><span class="grow"><b>Simulate no signal</b><span class="s muted small" style="display:block">For testing: log something, then switch this off and watch it send.</span></span><span class="sw ${state.simOffline ? 'on' : ''}" aria-hidden="true"></span></button>` : ''}
       ${ownerMode ? `<button class="li" data-act="leaveOwner"><span class="grow"><b>Back to your companies</b><span class="s" style="display:block">Your H&amp;S on Command company page</span></span></button>` : ''}
+      ${personal() && state.tok && state.authRole !== 'worker' ? `<button class="li" data-act="myPin"><span class="grow"><b>Change my PIN</b><span class="s" style="display:block">Your current PIN, then the new one</span></span></button>` : ''}
       ${personal() ? `<button class="li" data-act="myLink"><span class="grow"><b>Use the app on another device</b><span class="s" style="display:block">Your QR code and link, for your laptop or a new phone</span></span></button>` : ''}
       ${!ownerMode && !personal() && (state.mode === 'local' || state.mode === 'supa') ? `<button class="li" data-act="changeUser"><span class="grow"><b>Change user</b><span class="s" style="display:block">Now: ${esc(ME.name)}</span></span></button>` : ''}
       <button class="toggle" data-act="tipsToggle" aria-pressed="${tipsPref().on}"><span class="grow"><b>Tips</b><span class="s muted small" style="display:block">A short note the first time you open each screen or form</span></span><span class="sw ${tipsPref().on ? 'on' : ''}" aria-hidden="true"></span></button>
@@ -2716,10 +2767,10 @@ function sheetSettings(s) {
     const q = (state.roleQuery || '').trim().toLowerCase();
     const holders = Object.values(ROLES).filter(r => r.role !== 'worker' && WORKER[r.pid]).sort((a, b) => WORKER[a.pid].name.localeCompare(WORKER[b.pid].name));
     const finds = q.length < 2 ? [] : CREW.filter(w => !w.onsite && roleOf(w.id) === 'worker' && w.name.toLowerCase().includes(q)).slice(0, 6);
-    return { title: 'Supervisors and PINs', body: back + `<p class="muted small">Everyone here signs in with their own 4-digit PIN that you set and give them. Only you can approve appointments.</p>
+    return { title: 'Supervisors and PINs', body: back + `<p class="muted small">Everyone here has their own 4-digit PIN. They choose it themselves the first time they open their personal link (or you can set one for them below). A device remembers them for a year after the PIN. Only you can approve appointments.</p>
       <div class="card small stack" style="gap:6px"><span><b>Supervisor</b> · logs DSTIs, inspections and toolbox talks, checks staff and signs people in on the sites where they are supervisor or manager.</span><span><b>Division manager</b> · also sees every site of their ${esc(divWord())}${flatDivs() ? '' : ''}. With “May create sites…” on, they also run those sites’ teams.</span><span><b>Executive</b> · sees every ${esc(divWord())} and site, read-only. For the CEO, MD, owners and shareholders.</span></div>
       <div class="list">${holders.map(r => `<div class="li" style="flex-wrap:wrap"><span class="grow"><span class="t">${esc(WORKER[r.pid].name)}</span><span class="s" style="display:block">${esc(levelOf(r.pid))}${divsLed(r.pid).length && !hasPerm(r.pid, 'allsites') ? ' · ' + esc(divsLed(r.pid).map(shortDiv).join(', ')) : ''} · ${r.hasPin ? 'PIN set' : 'No PIN yet'}</span></span>
-        <div class="addrow" style="width:100%"><input id="pin-${r.pid}" inputmode="numeric" maxlength="4" placeholder="New 4-digit PIN" aria-label="New PIN for ${esc(WORKER[r.pid].name)}"><button class="btn sm dark" data-act="setPin" data-id="${r.pid}">Set PIN</button>${r.role === 'supervisor' ? `<button class="btn sm" data-act="makeRole" data-id="${r.pid}" data-v="worker">Remove</button>` : ''}</div>${r.role === 'supervisor' ? `<button class="toggle" data-act="permSet" data-perm="sites" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'sites')}" style="padding:2px 0"><span class="grow small">May create sites, manage site teams and add new people</span><span class="sw ${hasPerm(r.pid, 'sites') ? 'on' : ''}" aria-hidden="true"></span></button><button class="toggle" data-act="permSet" data-perm="notify" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'notify')}" style="padding:2px 0"><span class="grow small">May switch notifications for sites they manage without asking you</span><span class="sw ${hasPerm(r.pid, 'notify') ? 'on' : ''}" aria-hidden="true"></span></button><button class="toggle" data-act="permSet" data-perm="allsites" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'allsites')}" style="padding:2px 0"><span class="grow small"><b>Executive</b>: sees every ${esc(divWord())} and site, read-only</span><span class="sw ${hasPerm(r.pid, 'allsites') ? 'on' : ''}" aria-hidden="true"></span></button>${flatDivs() || hasPerm(r.pid, 'allsites') ? '' : `<div class="stack" style="gap:6px;width:100%;padding:4px 0 2px"><span class="small"><b>Division manager</b> of (sees every site there):</span><div class="seg">${DIVISIONS.map(d => `<button class="${hasPerm(r.pid, 'div:' + d) ? 'on' : ''}" data-act="permSet" data-perm="${esc('div:' + d)}" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'div:' + d)}">${esc(shortDiv(d))}</button>`).join('')}</div></div>`}` : ''}</div>`).join('')}</div>
+        <div class="addrow" style="width:100%"><input id="pin-${r.pid}" inputmode="numeric" maxlength="4" placeholder="Or set one: 4 digits" aria-label="New PIN for ${esc(WORKER[r.pid].name)}"><button class="btn sm dark" data-act="setPin" data-id="${r.pid}">Set PIN</button>${r.hasPin && r.pid !== ME.id ? `<button class="btn sm" data-act="pinClear" data-id="${r.pid}">${state._pinClearArmed === r.pid ? 'Tap again to clear' : 'Clear PIN'}</button>` : ''}${r.role === 'supervisor' ? `<button class="btn sm" data-act="makeRole" data-id="${r.pid}" data-v="worker">Remove</button>` : ''}</div>${r.role === 'supervisor' ? `<button class="toggle" data-act="permSet" data-perm="sites" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'sites')}" style="padding:2px 0"><span class="grow small">May create sites, manage site teams and add new people</span><span class="sw ${hasPerm(r.pid, 'sites') ? 'on' : ''}" aria-hidden="true"></span></button><button class="toggle" data-act="permSet" data-perm="notify" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'notify')}" style="padding:2px 0"><span class="grow small">May switch notifications for sites they manage without asking you</span><span class="sw ${hasPerm(r.pid, 'notify') ? 'on' : ''}" aria-hidden="true"></span></button><button class="toggle" data-act="permSet" data-perm="allsites" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'allsites')}" style="padding:2px 0"><span class="grow small"><b>Executive</b>: sees every ${esc(divWord())} and site, read-only</span><span class="sw ${hasPerm(r.pid, 'allsites') ? 'on' : ''}" aria-hidden="true"></span></button>${flatDivs() || hasPerm(r.pid, 'allsites') ? '' : `<div class="stack" style="gap:6px;width:100%;padding:4px 0 2px"><span class="small"><b>Division manager</b> of (sees every site there):</span><div class="seg">${DIVISIONS.map(d => `<button class="${hasPerm(r.pid, 'div:' + d) ? 'on' : ''}" data-act="permSet" data-perm="${esc('div:' + d)}" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'div:' + d)}">${esc(shortDiv(d))}</button>`).join('')}</div></div>`}` : ''}</div>`).join('')}</div>
       <div class="field"><label for="roleSearch">Make someone a supervisor</label><input id="roleSearch" type="search" placeholder="Type a name" value="${esc(state.roleQuery || '')}" data-bind="roleQuery" autocomplete="off"></div>
       ${finds.length ? `<div class="list">${finds.map(w => `<div class="li"><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)}</span></span><button class="btn sm" data-act="makeRole" data-id="${w.id}" data-v="supervisor">Make supervisor</button></div>`).join('')}</div>` : ''}` };
   }
@@ -2761,9 +2812,10 @@ async function loadKeys(force) {
 }
 function keyMail(pid, key) {
   const w = WORKER[pid] || {}; const first = (w.name || '').split(' ')[0] || 'there'; const co = COMPANY.short || COMPANY.name || 'the company';
+  const sup = roleOf(pid) !== 'worker' ? `\nAS ${roleOf(pid) === 'admin' ? 'SAFETY MANAGER' : 'A SUPERVISOR OR MANAGER'}\nThe first time you open the app it asks you to choose your own 4-digit PIN. Keep it to yourself. Each phone or laptop then remembers you for a year.\n` : '';
   const body = `Hi ${first},
 
-Here is your own link to H&S on Command Mobile, ${co}'s health and safety app:
+Here is your own link to H&S on Command Mobile, ${co}${/s$/i.test(co) ? '’' : '’s'} health and safety app:
 ${keyLink(key)}
 
 ON YOUR PHONE
@@ -2774,7 +2826,7 @@ Open the link on your phone (or scan the QR code you were given).
 ON YOUR LAPTOP
 Open the link in Chrome or Edge, then click the install icon at the right of the address bar (or the three dots, then "Install H&S on Command Mobile").
 Keep it where you like: right-click the icon on the taskbar and choose "Pin to taskbar", or keep the shortcut on the desktop.
-
+${sup}
 If the app ever asks for a code, enter your personal code: ${keyShow(key)}
 
 The link signs you in as you, so please do not share it. If you lose your phone, tell the Safety Manager and the link will be stopped and replaced.
@@ -2810,8 +2862,8 @@ function sheetLinks(s, back) {
   if (!K) return { title: 'Personal sign-in links', body: back + intro + `<div class="empty">${state.keysErr ? 'Could not load the links. Check your signal and try again.' : 'Loading…'}</div>` };
   const newBox = nMade ? `<section class="card stack" style="gap:10px"><div class="row"><b class="grow">New links, shown only now (${nMade})</b></div>
       <div class="rowbtns"><button class="btn sm dark" data-act="keysCsv">${ic('down')}Download list (CSV)</button><button class="btn sm" data-act="keysPrint">${ic('qr')}Print QR codes</button></div>
-      <div class="list">${Object.entries(made).sort((a, b) => (WORKER[a[0]]?.name || '').localeCompare(WORKER[b[0]]?.name || '')).map(([pid, k]) => `<div class="li" style="flex-wrap:wrap"><span class="grow"><span class="t">${esc(WORKER[pid]?.name || pid)}</span><span class="s" style="display:block">${esc(keyShow(k))}</span></span>
-        <span class="rowbtns" style="margin:0"><button class="btn sm" data-act="keyCopy" data-id="${esc(pid)}">Copy link</button><a class="btn sm" href="${esc(keyMail(pid, k))}">Email</a><button class="btn sm" data-act="keyQr" data-id="${esc(pid)}">QR</button></span>
+      <div class="list">${Object.entries(made).sort((a, b) => (WORKER[a[0]]?.name || '').localeCompare(WORKER[b[0]]?.name || '')).map(([pid, k]) => `<div class="li" style="flex-wrap:wrap"><span class="grow"><span class="t">${esc(WORKER[pid]?.name || pid)}</span></span>
+        <span class="rowbtns" style="margin:0;width:100%"><button class="btn sm" data-act="keyCopy" data-id="${esc(pid)}">Copy link</button><a class="btn sm" href="${esc(keyMail(pid, k))}">Email</a><button class="btn sm" data-act="keyQr" data-id="${esc(pid)}">QR</button></span>
         ${s.qr === pid ? `<div style="width:100%;display:flex;justify-content:center;padding:8px 0"><img src="${qrDataUrl(keyLink(k), 5)}" alt="QR code for ${esc(WORKER[pid]?.name || '')}" style="background:#fff;padding:8px;border-radius:8px"></div>` : ''}</div>`).join('')}</div></section>` : '';
   const st = e => { const k = by[e.id]; if (!k) return ['No link', '']; return k.first ? ['Opened ' + fmtWhen(k.last || k.first), 'good'] : ['Link made ' + fmtDate(String(k.made).slice(0, 10)) + ', not opened yet', 'warn']; };
   return { title: 'Personal sign-in links', body: back + intro + `
@@ -3083,6 +3135,12 @@ const H = {
   printRec: el => printRec(el.dataset.id),
   keysPrint: () => keysPrint((state.sheet || {}).made || {}),
   myLink: () => { state.sheet = { kind: 'mylink' }; renderSheet(); },
+  myPin: () => { state.sheet = { kind: 'mypin' }; renderSheet(); },
+  pinClear: async el => { const id = el.dataset.id; if (state._pinClearArmed !== id) { state._pinClearArmed = id; renderSheet(); setTimeout(() => { if (state._pinClearArmed === id) { state._pinClearArmed = ''; renderSheet(); } }, 4000); return; }
+    state._pinClearArmed = '';
+    try { await rpc('hs_pin_clear', { tok: state.tok, pid: id }); if (ROLES[id]) ROLES[id].hasPin = false; toast('PIN cleared. ' + (WORKER[id]?.name || 'They') + ' chooses a new one when they next open their link.'); }
+    catch { toast('Could not clear the PIN. Try again.'); }
+    renderSheet(); },
   myLinkCopy: async () => { try { await navigator.clipboard.writeText(keyLink(supaCk)); toast('Link copied. Send it to yourself, never to someone else.'); } catch { toast('Could not copy. Hold the link to copy it.'); } },
   hideDemo: () => { $('#demoBar').hidden = true; store.set('sheq-demo-hidden', true); },
   switchSite: () => { state.sheet = { kind: 'site' }; renderSheet(); },
@@ -3176,7 +3234,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const fn = H[el.dataset.act]; if (fn) fn(el, e);
 });
-document.addEventListener('submit', e => { if (e.target.id === 'codeForm') { e.preventDefault(); submitCode($('#ckInput').value); } if (e.target.id === 'pinForm') { e.preventDefault(); submitPin($('#pinInput').value); } });
+document.addEventListener('submit', e => { if (e.target.id === 'codeForm') { e.preventDefault(); submitCode($('#ckInput').value); } if (e.target.id === 'pinNewForm') { e.preventDefault(); submitPinNew($('#pinNew1').value, $('#pinNew2').value); } if (e.target.id === 'myPinForm') { e.preventDefault(); submitMyPin(); } if (e.target.id === 'pinForm') { e.preventDefault(); submitPin($('#pinInput').value); } });
 document.addEventListener('change', e => {
   const t = e.target; const s = state.sheet; if (!s) return;
   if (t.dataset.rq === 'ap') { const a = s.d.appointments; const i = a.indexOf(t.value); t.checked ? (i < 0 && a.push(t.value)) : (i > -1 && a.splice(i, 1)); }
