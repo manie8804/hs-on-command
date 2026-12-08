@@ -349,6 +349,19 @@ canvas.pad { width: 100%; height: 190px; background: #fff; border-radius: 12px; 
 .tour .tip .skip { color: var(--muted); font-weight: 600; font-size: .9rem; padding: 8px 6px; }
 .tour .tip .next { background: var(--chrome); color: var(--chrome-ink); font-weight: 700; padding: 9px 16px; border-radius: 9px; }
 a.btn { text-decoration: none; }
+.rtable { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.rtable th, .rtable td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.rtable th { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; }
+.rtable .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rtable tfoot td { font-weight: 700; border-bottom: 0; }
+.tscroll { overflow-x: auto; margin: 0 -2px; }
+.rkpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.rkpis div { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 10px; }
+.rkpis b { display: block; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.rkpis span { font-size: .8rem; color: var(--muted); }
+.rsign { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 8px; }
+.rsign div { border-top: 1px solid var(--ink-2); padding-top: 4px; font-size: .8rem; color: var(--muted); min-height: 46px; }
+.ppei.on { background: var(--surface-2, transparent); border-radius: var(--r-sm); }
 #printDoc { display: none; }
 @media print {
   body.printing > *:not(#printDoc) { display: none !important; }
@@ -362,6 +375,9 @@ a.btn { text-decoration: none; }
   #printDoc .pd-sub { font-size: 10pt; } #printDoc .pd-ref { text-align: right; display: flex; flex-direction: column; font-size: 9pt; }
   #printDoc .pd-b .card, #printDoc .pd-b .req, #printDoc .pd-b .li { border: 1px solid #c9d1d9 !important; break-inside: avoid; }
   #printDoc .chip { border: 1px solid #151a23 !important; } #printDoc img { max-width: 100%; break-inside: avoid; } #printDoc .sigbox img { max-height: 70px; }
+  #printDoc .rtable th, #printDoc .rtable td { border-bottom: 1px solid #c9d1d9 !important; padding: 4px 6px; } #printDoc .tscroll { overflow: visible; }
+  #printDoc .rsub { display: none; } #printDoc .pd-b > section { margin-top: 14px; } #printDoc .rkpis { grid-template-columns: repeat(4, 1fr); }
+  #printDoc .rkpis div, #printDoc .rsign div { border-color: #9aa4af !important; break-inside: avoid; } #printDoc section, #printDoc h3 { break-after: avoid; }
   #printDoc .pd-f { margin-top: 16px; border-top: 1px solid #c9d1d9; padding-top: 6px; font-size: 8pt; color: #5b6673 !important; }
   @page { margin: 14mm; }
 }
@@ -615,7 +631,7 @@ function siteNew(sid) { const seen = store.get(siteSeenKey(), {}) || {}; const f
 function markSiteSeen(sid) { const top = EVENTS.filter(e => e.site === sid).reduce((m, e) => Math.max(m, e.id), 0); if (!top) return; const seen = store.get(siteSeenKey(), {}) || {}; if ((seen[sid] || 0) >= top) return; seen[sid] = top; store.set(siteSeenKey(), seen); }
 const who = () => ({ tok: state.tok || null, me: ME.id || store.get('hsoc-me', '') || null });
 /* ---------- who has the app and uses it (Office › App use, the Safety Manager only) ---------- */
-const APP_V = '2026-11-24';
+const APP_V = '2026-12-08';
 let seenBusy = false;
 function seenPing() {
   if (!SUPA || !supaCk || ownerMode || seenBusy || !ME || !ME.id || isOffline()) return;
@@ -633,7 +649,7 @@ async function loadAppUse(force) {
   appUseAt = Date.now();
   try { state.appUse = await rpc('hs_app_use', { tok: state.tok }); renderOffice(); if (state.tab === 'office' && !state.flow) renderMain(true); } catch {}
 }
-const TYPE_WORD = { dsti: ['DSTI', 'DSTIs'], inspection: ['inspection', 'inspections'], toolbox: ['toolbox talk', 'toolbox talks'], incident: ['incident', 'incidents'], check: ['staff check', 'staff checks'], photo: ['photo', 'photos'] };
+const TYPE_WORD = { dsti: ['DSTI', 'DSTIs'], inspection: ['inspection', 'inspections'], toolbox: ['toolbox talk', 'toolbox talks'], incident: ['incident', 'incidents'], check: ['staff check', 'staff checks'], photo: ['photo', 'photos'], contractor: ['contractor', 'contractors'], ppe: ['PPE issue', 'PPE issues'] };
 function appUseHTML() {
   const u = state.appUse; if (!u) return `<section class="ocard"><h3>App use</h3><div class="empty">Loading…</div></section>`;
   const seen = Object.fromEntries((u.seen || []).map(x => [x.pid, x]));
@@ -1382,7 +1398,7 @@ function tipFor() {
     if (isSheRep()) return ['home', 'Your day on site', 'Check your site at the top. As SHE representative you can do workplace inspections here. Site photo reports anything unsafe straight to your supervisor and the Safety Manager.'];
     return ['home', 'Your day on site', 'Check your site at the top. Use Site photo to report anything unsafe: your supervisor and the Safety Manager are told at once. My certificates shows what is valid and what is due.'];
   }
-  if (state.tab === 'crew') return ['crew', 'Crew and certificates', 'Everyone on this site with their certificates. Green is valid, amber expires soon and red has expired or is not on file. Tap a person for the detail.'];
+  if (state.tab === 'crew') return ['crew', 'Crew and certificates', 'Everyone on this site with their certificates. Green is valid, amber expires soon and red has expired or is not on file. Tap a person for the detail, or to issue PPE they sign for. Contractors on the site are listed at the bottom.'];
   if (state.tab === 'scan') return ['scan', 'Check a worker', 'Choose the job, then photograph the QR code on the staff card. The app shows at once whether that person holds the certificates for it, even with no signal.'];
   if (state.tab === 'activity') return ['activity', 'Logged', 'Everything logged on your sites, newest first. Tap a record to open it. Findings and unsafe conditions stay marked until they are closed out.'];
   if (state.tab === 'office') return ['office', 'Office', 'The live picture: activity in the last 7 days, open findings and crew readiness per site. It updates as teams log on site.' + (adm ? ' App use, further down, shows who has the app and who uses it.' : '')];
@@ -1559,8 +1575,10 @@ function recordRow(r, opts = {}) {
   if (r.type === 'incident') { icon = 'alert'; cls = 'incident'; sub = (r.description || '').slice(0, 60); }
   if (r.type === 'check') { icon = 'user'; cls = 'check'; sub = r.decision || ''; }
   if (r.type === 'photo') { const k = PHOTO_KIND[r.kind] || PHOTO_KIND.other; icon = k.ic; cls = r.kind === 'unsafe' ? 'incident' : ''; sub = (r.note || r.docType || k.name).slice(0, 60); }
+  if (r.type === 'contractor') { icon = 'user'; title = 'Contractor: ' + (r.company || r.title || ''); sub = r.removed ? 'No longer on site' : (r.scope || '').slice(0, 60); }
+  if (r.type === 'ppe') { icon = 'check'; sub = (r.items || []).map(i => i.n).join(', ').slice(0, 60); }
   const syncChip = r.pending ? '<span class="chip pend">Waiting for signal</span>' : r.local ? '<span class="chip">On this device</span>' : '';
-  const flag = r.type === 'photo' ? photoChip(r) : r.type === 'dsti' && r.v === 2 && !r.closeout ? '<span class="chip warn">Not closed out</span>' : r.type === 'inspection' && r.openFindings ? '<span class="chip bad">Open</span>' : r.type === 'check' ? lvlChip(r.verdict) : r.type === 'incident' ? `<span class="chip ${r.severity === 'High' ? 'bad' : 'warn'}">${esc(INC[r.incType]?.name || 'Incident')}</span>` : '';
+  const flag = r.type === 'photo' ? photoChip(r) : r.type === 'dsti' && r.v === 2 && !r.closeout ? '<span class="chip warn">Not closed out</span>' : r.type === 'inspection' && r.openFindings ? '<span class="chip bad">Open</span>' : r.type === 'check' ? lvlChip(r.verdict) : r.type === 'incident' ? `<span class="chip ${r.severity === 'High' ? 'bad' : 'warn'}">${esc(INC[r.incType]?.name || 'Incident')}</span>${r.pending ? '' : incChip(r)}` : r.type === 'contractor' && !r.removed ? lvlChip(conStatus(r).level) : '';
   return `<button class="li ${state.newIds.has(r.id) && opts.flash ? 'new' : ''}" data-act="openRecord" data-id="${esc(r.id)}">
     ${r.type === 'photo' && (r.photos || []).length ? `<img class="rthumb" data-photo="${esc(r.photos[0])}" alt="">` : `<span class="typeic ${cls}">${ic(icon)}</span>`}
     <span class="grow"><span class="t">${esc(title)}</span><span class="s" style="display:block">${esc(fmtWhen(r.createdAt))} · ${esc(site)}${sub ? ' · ' + esc(sub) : ''}</span></span>
@@ -1601,6 +1619,7 @@ function viewHome() {
       <div class="sec-h"><h3>Daily checklist</h3><span class="muted small num">${daily.filter(x => x.done).length} of ${daily.length} done</span></div>
       <div class="list">${daily.map(x => todoHTML(x)).join('')}</div>
     </section>` : ''}
+    ${canLead() && state.site ? followHomeHTML(state.site) : ''}
     ${canLead() && regular.length ? `<section>
       <div class="sec-h"><h3>Site set-up, weekly and monthly</h3><span class="muted small num">${regular.filter(x => x.done).length} of ${regular.length} done</span></div>
       <div class="list">${regular.map(x => todoHTML(x)).join('')}</div>
@@ -1648,6 +1667,7 @@ function viewCrew() {
       <span class="av ${v.level}">${esc(initials(w.name))}</span>
       <span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)} · <span class="mono">${esc(w.no)}</span></span>${v.level !== 'good' ? `<span class="s" style="display:block;color:var(--${v.level === 'bad' ? 'bad' : 'warn'})">${esc((v.blocks[0] || v.dues[0]) ? COMPS[(v.blocks[0] || v.dues[0]).code].name + ': ' + (v.blocks[0] || v.dues[0]).label : '')}</span>` : ''}</span>
       ${lvlChip(v.level)}</button>`).join('')}</div>` : (SUPA && !crewAt(state.site).length ? `<div class="empty">${state.site ? 'Nobody is signed in to this site today.' : 'No site chosen yet.'}</div>` : '<div class="empty">No one matches that search.</div>')}
+    ${contractorsHTML(state.site)}
   </div>`;
 }
 function taskChips(selected, act, includeAuto) {
@@ -1719,6 +1739,10 @@ function viewOffice() {
       <div class="kpi ${inc ? 'alert' : ''}"><b class="num">${inc}</b><span>Incidents and near misses, 30 days</span></div>
     </div>
     ${SUPA ? officeSupa() : ''}
+    <div class="ogrid">
+      <section class="ocard"><h3>To follow up</h3>${followHTML(allRecords(), allRecords(), '<div class="empty">No incidents waiting for investigation or actions, and every contractor is cleared.</div>')}</section>
+      ${reportPickHTML()}
+    </div>
     <div class="ogrid">
       <section class="ocard"><h3>Crew readiness</h3>
         ${ready.map(({ s, r }) => `<div class="osite"><div class="row"><b class="grow">${esc(s.name)}</b><span class="muted small num">${r.good + r.warn + r.bad} people</span></div>${barHTML(r)}
@@ -1983,6 +2007,11 @@ function renderSheet() {
   if (s.kind === 'dstiClose') ({ title, body } = sheetDstiClose(s));
   if (s.kind === 'dstiLate') ({ title, body } = sheetDstiLate(s));
   if (s.kind === 'hazClose') ({ title, body } = sheetHazClose(s));
+  if (s.kind === 'incInv') ({ title, body } = sheetIncInv(s));
+  if (s.kind === 'incClose') ({ title, body } = sheetIncClose(s));
+  if (s.kind === 'contractor') ({ title, body } = sheetCon(s));
+  if (s.kind === 'ppe') ({ title, body } = sheetPpe(s));
+  if (s.kind === 'report') ({ title, body } = sheetReport(s));
   if (s.kind === 'site') ({ title, body } = sheetSite());
   if (s.kind === 'signin') ({ title, body } = sheetSignIn());
   if (s.kind === 'addPerson') ({ title, body } = sheetAddPerson(s));
@@ -2021,6 +2050,7 @@ function sheetWorker(s) {
       : `<button class="btn good grow" data-act="logCheck" data-d="Allowed on task" ${state.canWrite ? '' : 'disabled'}>Allow on this task</button>`}</div>
     <section><div class="sec-h"><h3>Everything on file</h3></div><div class="list">${all.map(c => { const st = compStatus(w, c); return `<div class="req"><span class="n">${esc(COMPS[c].name)}</span>${stChip(st.s)}<span class="d">${esc(st.label)}${COMPS[c].note ? ' · ' + esc(COMPS[c].note) : ''}</span></div>`; }).join('')}</div></section>
     ${certSection(w)}
+    ${ppeSection(w)}
     ${adminPersonActions(w)}
     <section><div class="sec-h"><h3>Card QR code</h3></div><div class="qrbox"><img src="${qrDataUrl('SHEQ:' + w.id)}" alt="QR code for ${esc(w.name)}"><div><b>${esc(w.name)}</b><span class="mono">${esc(w.no)}</span><p style="font-size:.82rem;margin-top:6px;color:#333">Goes on the staff card. For testing, scan this screen with a second phone.</p></div></div></section>` };
 }
@@ -2051,23 +2081,248 @@ function sheetRecord(s) {
     body += `<dl class="kv"><dt>Type</dt><dd>${esc(INC[r.incType]?.name || '')}</dd><dt>Severity</dt><dd>${esc(r.severity || '')}</dd><dt>When</dt><dd>${esc(r.when ? fmtDate(r.when) + ' ' + fmtTime(r.when) : '')}</dd><dt>Where</dt><dd>${esc(r.where || 'Not given')}</dd>${r.injury ? `<dt>Injury</dt><dd>${esc(r.injury)}</dd>` : ''}<dt>People</dt><dd>${esc((r.people || []).map(id => WORKER[id]?.name || id).join(', ') || 'None named')}</dd></dl>
       <div class="card"><p class="eyebrow">What happened</p><p style="margin-top:4px">${esc(r.description)}</p>${r.action ? `<p class="eyebrow" style="margin-top:12px">Immediate action</p><p style="margin-top:4px">${esc(r.action)}</p>` : ''}</div>`;
     if ((r.photos || []).length) body += `<div class="thumbs lg">${r.photos.map(id => `<img data-photo="${esc(id)}" alt="Incident photo">`).join('')}</div>`;
+    if (!r.local || !SUPA) body += incFollowHTML(r);
   }
+  if (r.type === 'contractor') body = conDetailHTML(r) + head;
+  if (r.type === 'ppe') body += ppeRecordHTML(r);
   if (r.type === 'check') {
     body += `<div class="verdict ${r.verdict}">${ic(r.verdict === 'bad' ? 'x' : 'check')}<div><div class="big">${esc(r.decision)}</div><p style="margin-top:4px;font-weight:600">${esc(r.workerName)} · ${esc(r.task)}</p>${(r.reasons || []).length ? `<ul>${r.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div></div>`;
   }
   if (!r.pending) body += `<button class="btn block" data-act="printRec" data-id="${esc(r.id)}" style="margin-top:6px">${ic('down')}Print or save as PDF</button>`;
   return { title: r.title, body };
 }
+/* ---------- v11 (8 Dec 2026): incident follow-up, contractors per site, PPE signed for on site, monthly SHEQ report ---------- */
+const ROOTS = [['proc', 'No or poor procedure'], ['notfollowed', 'Procedure not followed'], ['training', 'Training or competence'], ['supervision', 'Supervision'],
+  ['equipment', 'Equipment or tool defect'], ['ppe', 'PPE not worn or unsuitable'], ['housekeeping', 'Housekeeping'], ['environment', 'Work environment'],
+  ['comms', 'Communication'], ['planning', 'Planning or time pressure'], ['third', 'Third party or client']];
+const ROOT = Object.fromEntries(ROOTS);
+const isoDay = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const invDue = r => addDays(r.when || r.createdAt, 7);
+// where an incident stands: not investigated (late after 7 days), actions open (late once past due), ready to close, closed
+function incState(r) {
+  const v = r.inv;
+  if (!v) return { k: 'new', t: 'Not investigated', c: Date.now() > invDue(r).getTime() ? 'bad' : 'warn' };
+  if (v.status === 'closed') return { k: 'closed', t: 'Closed', c: 'good' };
+  const open = (v.actions || []).filter(a => !a.done);
+  if (open.length) return { k: 'actions', t: open.length + (open.length > 1 ? ' actions open' : ' action open'), c: open.some(a => a.due && a.due < todayISO()) ? 'bad' : 'warn' };
+  return { k: 'ready', t: 'Ready to close', c: 'warn' };
+}
+const incChip = r => { const st = incState(r); return `<span class="chip ${st.c}">${esc(st.t)}</span>`; };
+const incOpen = r => r.type === 'incident' && !(r.inv && r.inv.status === 'closed');
+function incLawHTML(r) {
+  const v = r.inv || {}; const due = esc(fmtDate(invDue(r))); const hard = v.reportable === 'yes' || ['mtc', 'lti'].includes(r.incType); const li = [];
+  li.push(hard ? `Record it on the incident register (Annexure 1) and investigate it within 7 days, by ${due} (General Administrative Regulations 9). Keep it for 3 years; the health and safety committee looks at it at its next meeting.`
+    : `Investigate it within 7 days, by ${due}. For a near miss or first aid case this is good practice; once an incident needs more than first aid or is reportable, the law asks for it (General Administrative Regulations 9).`);
+  if (v.reportable === 'yes') {
+    li.push(`Reportable: give notice to the provincial director of the Department of Employment and Labour within 7 days, by ${due}, on form WCL1 or WCL2 (OHS Act section 24, General Administrative Regulations 8).${v.s24At ? ` <b>Done ${esc(fmtDate(v.s24At))}${v.s24Ref ? ', reference ' + esc(v.s24Ref) : ''}.</b>` : ''}`);
+    li.push('If someone died, became unconscious, lost a limb or part of one, or is likely to die or be permanently disabled: phone the provincial director straight away as well, and again if an injured person dies later (General Administrative Regulations 8). Leave the scene as it is until the inspector agrees, except to rescue people or make it safe.');
+  } else if (!v.reportable) li.push('The investigation decides whether it is reportable under section 24 of the OHS Act.');
+  if (['mtc', 'lti'].includes(r.incType)) li.push(`Injury on duty: send the Employer’s Report of an Accident (W.Cl.2) to the Compensation Fund within 7 days of being told about it (COIDA section 39).${v.wclAt ? ` <b>Sent ${esc(fmtDate(v.wclAt))}${v.wclRef ? ', reference ' + esc(v.wclRef) : ''}.</b>` : ''}`);
+  else if (r.incType === 'fa') li.push('First aid only: if the injury later needs a doctor or time off work, send the W.Cl.2 to the Compensation Fund within 7 days (COIDA section 39).');
+  return `<div class="card"><p class="eyebrow">What the law asks</p><ul class="small" style="margin:6px 0 0 18px;display:grid;gap:5px">${li.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+}
+function incFollowHTML(r) {
+  const v = r.inv; const st = incState(r); const lead = canLead(r.site) && !r.pending && state.canWrite;
+  let h = `<section class="card stack" style="gap:10px"><div class="row"><p class="eyebrow grow">Investigation and follow-up</p>${incChip(r)}</div>`;
+  if (!v) h += `<p class="small">${lead ? 'Not investigated yet. Find what caused it and agree actions that stop it happening again.' : 'The site supervisor or ' + esc(adminName()) + ' investigates it and agrees actions.'}</p>`;
+  else {
+    h += `<dl class="kv"><dt>Investigated by</dt><dd>${esc(v.by)} · ${esc(fmtDate(v.at))}</dd><dt>Immediate cause</dt><dd>${esc(v.immediate)}</dd><dt>Root causes</dt><dd>${esc((v.roots || []).map(k => ROOT[k] || k).join(', '))}</dd>${v.rootNote ? `<dt>Why it happened</dt><dd>${esc(v.rootNote)}</dd>` : ''}<dt>Reportable (s24)</dt><dd>${v.reportable === 'yes' ? 'Yes' : 'No'}</dd></dl>`;
+    h += `<div><p class="eyebrow">Actions to stop it happening again</p><div class="list" style="margin-top:6px">${(v.actions || []).map(a => { const late = !a.done && a.due && a.due < todayISO();
+      return `<div class="li"><span class="grow"><span class="t">${esc(a.what)}</span><span class="s" style="display:block">${esc(a.who || '')} · ${a.done ? 'done ' + esc(fmtDate(a.doneAt)) + ' by ' + esc(a.doneBy) : 'due ' + esc(fmtDate(a.due))}</span></span>${a.done ? '<span class="chip good">Done</span>' : lead && v.status !== 'closed' ? `<button class="btn sm" data-act="iiDone" data-id="${esc(r.id)}" data-a="${esc(a.id)}">${ic('check')}Done</button>` : `<span class="chip ${late ? 'bad' : 'warn'}">${late ? 'Overdue' : 'Open'}</span>`}</div>`; }).join('')}</div></div>`;
+    if (v.status === 'closed') h += `<p class="small"><b>Closed ${esc(fmtDate(v.closedAt))} by ${esc(v.closedBy)}.</b>${v.closeNote ? ' ' + esc(v.closeNote) : ''}</p>`;
+  }
+  if (lead && (!v || v.status !== 'closed')) h += `<div class="rowbtns">${v ? `<button class="btn grow" data-act="incInv" data-id="${esc(r.id)}">${ic('pen')}Edit investigation</button>${st.k === 'ready' ? `<button class="btn hivis grow" data-act="incClose" data-id="${esc(r.id)}">Close the incident</button>` : ''}` : `<button class="btn hivis grow" data-act="incInv" data-id="${esc(r.id)}">${ic('clip')}Investigate</button>`}</div>`;
+  return h + '</section>' + incLawHTML(r);
+}
+// people an action can go to: the site team, who is on site today, and the person investigating
+const invPeople = site => [...new Set([...teamOf(site).map(m => m.pid), ...crewAt(site).map(w => w.id), ME.id].filter(Boolean))].map(id => WORKER[id]).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+function sheetIncInv(s) {
+  const r = allRecords().find(x => x.id === s.id); if (!r) return { title: 'Investigation', body: '<div class="empty">This incident is no longer here.</div>' };
+  const d = s.d; const team = invPeople(r.site); const injury = ['mtc', 'lti'].includes(r.incType);
+  const pair = (a, la, b, lb) => `<div class="row" style="gap:8px;align-items:flex-end"><div class="field grow"><label for="ii_${a}">${la}</label><input id="ii_${a}" type="date" data-dbind="${a}" value="${esc(d[a])}"></div><div class="field grow"><label for="ii_${b}">${lb} <span class="muted small">(optional)</span></label><input id="ii_${b}" data-dbind="${b}" value="${esc(d[b])}"></div></div>`;
+  return { title: 'Investigate the incident', body: `<p class="muted small">${esc(r.title || '')} · ${esc(SITES[r.site]?.name || r.siteName || '')} · ${esc(fmtDate(r.when || r.createdAt))}</p>
+    <div class="card"><p class="small">${esc(r.description || '')}</p></div>
+    <div class="field"><label for="iiImm">Immediate cause: what directly caused it</label><textarea id="iiImm" data-dbind="immediate" placeholder="For example: ladder feet slipped on wet tiles">${esc(d.immediate)}</textarea></div>
+    <div class="field"><span class="lab">Root causes: why it could happen (pick all that apply)</span><div class="seg">${ROOTS.map(([k, n]) => `<button class="${d.roots.includes(k) ? 'on' : ''}" data-act="iiRoot" data-k="${k}">${esc(n)}</button>`).join('')}</div></div>
+    <div class="field"><label for="iiWhy">Why it happened <span class="muted small">(optional)</span></label><textarea id="iiWhy" data-dbind="rootNote" placeholder="For example: nobody checked the ladder before use; the job was rushed for the client walk-through">${esc(d.rootNote)}</textarea></div>
+    <div class="field"><span class="lab">Reportable under section 24 of the OHS Act?</span><p class="muted small" style="margin:0 0 6px">Yes if someone died, became unconscious, lost a limb or part of one, or was hurt or became ill badly enough to be likely to die, be permanently disabled or be off work for 14 days or more; or it was a major incident; or someone was endangered by a dangerous substance spill, an uncontrolled release of something under pressure, machinery breaking so parts flew or fell, or machinery running out of control.</p>
+      <div class="seg"><button class="${d.reportable === 'yes' ? 'on' : ''}" data-act="dcSet" data-k="reportable" data-v="yes">Yes, reportable</button><button class="${d.reportable === 'no' ? 'on' : ''}" data-act="dcSet" data-k="reportable" data-v="no">No</button></div></div>
+    ${d.reportable === 'yes' ? pair('s24At', 'Reported to the Department on', 's24Ref', 'Reference') : ''}
+    ${injury ? pair('wclAt', 'W.Cl.2 sent to the Compensation Fund on', 'wclRef', 'Claim reference') : ''}
+    <section><div class="sec-h"><h3>Actions to stop it happening again</h3></div>
+      <div class="stack" style="gap:10px">${d.actions.map((a, i) => `<div class="card stack" style="gap:8px">
+        <div class="field"><label for="iaW${i}">Action ${i + 1}</label><input id="iaW${i}" data-abind="${i}:what" value="${esc(a.what)}" placeholder="For example: rubber-footed ladders only; feet checked before use"></div>
+        <div class="row" style="gap:8px;align-items:flex-end"><div class="field grow"><label for="iaP${i}">Who</label><select id="iaP${i}" data-abind="${i}:whoId"><option value="">Choose</option>${team.map(w => `<option value="${esc(w.id)}" ${a.whoId === w.id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select></div>
+          <div class="field"><label for="iaD${i}">Due</label><input id="iaD${i}" type="date" data-abind="${i}:due" value="${esc(a.due)}"></div></div>
+        ${a.done ? `<p class="muted small">Done ${esc(fmtDate(a.doneAt))} by ${esc(a.doneBy)}</p>` : `<button class="link" data-act="iiDel" data-i="${i}" style="align-self:flex-start">Remove this action</button>`}</div>`).join('')}</div>
+      <button class="btn" data-act="iiAdd" style="margin-top:8px">${ic('plus')}Add an action</button></section>
+    ${d.err ? `<p class="small" style="color:var(--bad);font-weight:600" role="alert">${esc(d.err)}</p>` : ''}
+    <button class="btn hivis block" data-act="iiSave">Save investigation</button>` };
+}
+function sheetIncClose(s) {
+  const r = allRecords().find(x => x.id === s.id); if (!r) return { title: 'Close the incident', body: '<div class="empty">This incident is no longer here.</div>' };
+  return { title: 'Close the incident', body: `<p class="muted small">${esc(r.title || '')} · every action is done.</p>
+    <div class="field"><label for="icNote">How do you know it is fixed?</label><textarea id="icNote" data-dbind="note" placeholder="For example: all ladders on site checked, rubber feet fitted, toolbox talk given to the team">${esc(s.d.note)}</textarea></div>
+    ${s.d.err ? `<p class="small" style="color:var(--bad);font-weight:600" role="alert">${esc(s.d.err)}</p>` : ''}
+    <button class="btn hivis block" data-act="icSave">Close the incident</button>` };
+}
+// ---------- contractors per site: cleared when the 37(2) agreement, safety file, COIDA letter and site induction are in place ----------
+const CON_DATES = [['a372', 'Section 37(2) agreement signed on'], ['sfile', 'Safety file approved on'], ['coida', 'COIDA letter of good standing valid until'], ['induct', 'Site induction done on']];
+function conStatus(c) {
+  const miss = []; const t = todayISO(); let warn = '';
+  if (!c.a372) miss.push('37(2) agreement'); if (!c.sfile) miss.push('safety file approval');
+  if (!c.coida) miss.push('COIDA letter'); else if (c.coida < t) miss.push('COIDA letter (expired)'); else if (c.coida <= isoDay(addDays(new Date(), 30))) warn = 'COIDA letter expires ' + fmtShort(c.coida);
+  if (!c.induct) miss.push('site induction');
+  return { level: miss.length ? 'bad' : warn ? 'warn' : 'good', miss, warn };
+}
+const contractorsAt = site => allRecords().filter(r => r.type === 'contractor' && r.site === site && !r.removed).sort((a, b) => (a.company || '').localeCompare(b.company || ''));
+const conRowHTML = c => { const st = conStatus(c); return `<button class="li" data-act="openCon" data-id="${esc(c.id)}"><span class="typeic ${st.level === 'bad' ? 'incident' : ''}">${ic('user')}</span><span class="grow"><span class="t">${esc(c.company)}</span><span class="s" style="display:block">${esc(c.scope || '')}${st.miss.length ? ' · missing ' + esc(st.miss.join(', ')) : st.warn ? ' · ' + esc(st.warn) : ''}</span></span>${lvlChip(st.level)}</button>`; };
+function contractorsHTML(site) {
+  if (!site && SUPA) return '';
+  const list = contractorsAt(site); const lead = canLead(site) && state.canWrite;
+  if (!list.length && !lead) return '';
+  return `<section><div class="sec-h"><h3>Contractors on this site</h3><span class="muted small num">${list.length}</span></div>
+    ${list.length ? `<div class="list">${list.map(conRowHTML).join('')}</div>` : '<div class="empty">No contractors listed for this site.</div>'}
+    ${lead ? `<button class="btn" data-act="openCon" data-id="" style="margin-top:8px">${ic('plus')}Add contractor</button>` : ''}
+    <p class="muted small" style="margin-top:6px">A contractor is cleared once the section 37(2) agreement is signed, their safety file is approved, their COIDA letter of good standing is valid and their people had the site induction. Scan the documents with Site photo › Scan a document.</p></section>`;
+}
+function conDetailHTML(c) {
+  const st = conStatus(c); const lead = canLead(c.site) && state.canWrite && !c.pending;
+  return `<div class="verdict ${c.removed ? '' : st.level}">${ic(st.level === 'bad' && !c.removed ? 'x' : 'check')}<div class="grow"><div class="big">${c.removed ? 'NO LONGER ON SITE' : st.level === 'bad' ? 'NOT CLEARED' : 'CLEARED'}</div><p style="margin-top:4px;font-weight:600">${esc(c.company)}</p>${st.miss.length && !c.removed ? `<ul>${st.miss.map(x => `<li>Missing: ${esc(x)}</li>`).join('')}</ul>` : st.warn ? `<ul><li>${esc(st.warn)}</li></ul>` : ''}</div></div>
+    <dl class="kv"><dt>Scope</dt><dd>${esc(c.scope || 'Not given')}</dd><dt>Contact</dt><dd>${esc([c.contact, c.phone].filter(Boolean).join(' · ') || 'Not given')}</dd>${CON_DATES.map(([k, n]) => `<dt>${esc(n.replace(/ (on|until)$/, ''))}</dt><dd>${c[k] ? (k === 'coida' ? 'valid until ' : '') + esc(fmtDate(c[k])) : 'Not yet'}</dd>`).join('')}${c.notes ? `<dt>Notes</dt><dd>${esc(c.notes)}</dd>` : ''}</dl>
+    ${lead && !c.removed ? `<button class="btn" data-act="openCon" data-id="${esc(c.id)}">${ic('pen')}Update</button>` : ''}`;
+}
+function sheetCon(s) {
+  const r = s.id ? allRecords().find(x => x.id === s.id) : null; const d = s.d;
+  if (s.id && !r) return { title: 'Contractor', body: '<div class="empty">This contractor is no longer here.</div>' };
+  if (!(canLead(r ? r.site : state.site) && state.canWrite)) return { title: r ? r.company : 'Contractor', body: r ? conDetailHTML(r) : '<div class="empty">Only the site’s manager or supervisor adds contractors.</div>' };
+  const st = conStatus(d);
+  return { title: r ? r.company : 'Add contractor', body: `<p class="muted small">${esc((r ? SITES[r.site]?.name : curSite().name) || '')}</p>
+    <div class="field"><label for="cnCo">Company</label><input id="cnCo" data-dbind="company" value="${esc(d.company)}" placeholder="For example: Volt Electrical (Pty) Ltd" autocomplete="off"></div>
+    <div class="field"><label for="cnSc">Scope of work on this site</label><input id="cnSc" data-dbind="scope" value="${esc(d.scope)}" placeholder="For example: LV cabling and DB installation"></div>
+    <div class="row" style="gap:8px"><div class="field grow"><label for="cnCt">Contact person</label><input id="cnCt" data-dbind="contact" value="${esc(d.contact)}"></div><div class="field grow"><label for="cnPh">Phone</label><input id="cnPh" type="tel" data-dbind="phone" value="${esc(d.phone)}"></div></div>
+    ${CON_DATES.map(([k, n]) => `<div class="field"><label for="cn_${k}">${esc(n)}</label><input id="cn_${k}" type="date" data-dbind="${k}" value="${esc(d[k])}"></div>`).join('')}
+    <div class="field"><label for="cnNo">Notes <span class="muted small">(optional)</span></label><textarea id="cnNo" data-dbind="notes" placeholder="For example: safety file approved by the client's SHE officer">${esc(d.notes)}</textarea></div>
+    <p class="muted small">${st.miss.length ? 'Not cleared yet until all four are in place.' : 'All four in place: cleared to work.'} Keep scans of the documents: Site photo › Scan a document.</p>
+    ${d.err ? `<p class="small" style="color:var(--bad);font-weight:600" role="alert">${esc(d.err)}</p>` : ''}
+    <button class="btn hivis block" data-act="cnSave">${r ? 'Save changes' : 'Add contractor'}</button>
+    ${r ? '<button class="btn ghost block" data-act="cnRemove">They are no longer on this site</button>' : ''}` };
+}
+// ---------- PPE issued, signed for by the person on the supervisor's phone ----------
+const PPE_ITEMS = ['Hard hat', 'Safety boots', 'Reflective vest', 'Safety glasses', 'Gloves', 'Hearing protection', 'Dust mask or respirator', 'Overalls', 'Full-body harness', 'Rain suit', 'Arc-rated clothing', 'Face shield'];
+const PPE_REASON = { new: 'New issue', worn: 'Replacement (worn out)', lost: 'Lost or damaged' };
+const ppeWords = r => (r.items || []).map(i => (+i.qty > 1 ? i.qty + ' × ' : '') + i.n + (i.size ? ' (' + i.size + ')' : '')).join(', ');
+function ppeSection(w) {
+  const list = allRecords().filter(r => r.type === 'ppe' && r.workerId === w.id); const can = canLead() && state.canWrite && !!(state.site || !SUPA);
+  if (!list.length && !can) return '';
+  return `<section><div class="sec-h"><h3>PPE issued</h3><span class="muted small num">${list.length}</span></div>
+    ${list.length ? `<div class="list">${list.slice(0, 6).map(r => `<button class="li" data-act="openRecord" data-id="${esc(r.id)}"><span class="grow"><span class="t">${esc(ppeWords(r))}</span><span class="s" style="display:block">${esc(fmtDate(r.createdAt))} · ${esc(PPE_REASON[r.reason] || '')} · by ${esc(r.by)}</span></span>${r.pending ? '<span class="chip pend">Waiting for signal</span>' : '<span class="chip good">Signed for</span>'}</button>`).join('')}</div>` : '<div class="empty">No PPE issue recorded yet.</div>'}
+    ${can ? `<button class="btn" data-act="ppeSheet" data-id="${esc(w.id)}" style="margin-top:8px">${ic('pen')}Issue PPE</button>` : ''}</section>`;
+}
+function sheetPpe(s) {
+  const w = WORKER[s.wid]; if (!w) return { title: 'Issue PPE', body: '<div class="empty">This person is no longer here.</div>' };
+  const d = s.d;
+  return { title: 'Issue PPE: ' + w.name, body: `<p class="muted small">${esc(curSite().name)} · ${esc(fmtDate(new Date()))}. PPE is issued free of charge; nothing may be taken off pay for it (OHS Act section 23).</p>
+    <div class="list">${PPE_ITEMS.map((n, i) => { const it = d.items[n]; return `<div class="ppei ${it ? 'on' : ''}"><button class="todo solo ${it ? 'done' : ''}" data-act="ppTog" data-n="${esc(n)}"><span class="box">${ic('check')}</span><span class="grow"><b>${esc(n)}</b></span></button>${it ? `<div class="row" style="gap:8px;padding:2px 4px 10px"><div class="field grow"><label for="ppS${i}">Size</label><input id="ppS${i}" data-ibind="${esc(n)}|size" value="${esc(it.size)}" placeholder="For example: 9, L or 58"></div><div class="field" style="width:92px"><label for="ppQ${i}">How many</label><input id="ppQ${i}" type="number" min="1" max="50" inputmode="numeric" data-ibind="${esc(n)}|qty" value="${esc(String(it.qty))}"></div></div>` : ''}</div>`; }).join('')}</div>
+    <div class="field"><label for="ppOther">Anything else <span class="muted small">(optional)</span></label><input id="ppOther" data-dbind="other" value="${esc(d.other)}" placeholder="For example: welding gloves, size L"></div>
+    <div class="field"><span class="lab">Why</span><div class="seg">${Object.entries(PPE_REASON).map(([k, n]) => `<button class="${d.reason === k ? 'on' : ''}" data-act="dcSet" data-k="reason" data-v="${k}">${esc(n)}</button>`).join('')}</div></div>
+    <div class="card"><p class="small">I, ${esc(w.name)}, received the PPE above in good order and free of charge, and was shown how to use it and look after it. I will wear it where it is required and report damage or loss to my supervisor.</p></div>
+    <div class="field"><span class="lab">${esc(w.name)} signs</span>${sigHTML(d.sig, 'ppSign', 'Tap for ' + w.name.split(' ')[0] + ' to sign')}</div>
+    ${d.err ? `<p class="small" style="color:var(--bad);font-weight:600" role="alert">${esc(d.err)}</p>` : ''}
+    <button class="btn hivis block" data-act="ppSave">Save PPE issue</button>` };
+}
+function ppeRecordHTML(r) {
+  if (r._lite && !r._loading && state.mode === 'supa') { r._loading = true; loadFullRecord(r.id); }
+  return `<dl class="kv"><dt>Issued to</dt><dd>${esc(r.workerName || '')}</dd><dt>Why</dt><dd>${esc(PPE_REASON[r.reason] || '')}</dd></dl>
+    <div class="list">${(r.items || []).map(i => `<div class="req"><span class="n">${esc(i.n)}</span><span class="chip">${esc(String(+i.qty || 1))} ×</span>${i.size ? `<span class="d">Size ${esc(i.size)}</span>` : ''}</div>`).join('')}</div>
+    <div class="card"><p class="small">${esc(r.workerName || '')} received the PPE above in good order and free of charge, was shown how to use it and look after it, and will wear it where it is required (OHS Act section 23: nothing may be taken off pay for it).</p></div>
+    ${r.sig ? `<div class="field"><span class="lab">Signed by ${esc(r.workerName || '')}</span><div class="sigbox"><img src="${r.sig}" alt="Signature"></div></div>` : r._lite ? '<p class="muted small">Loading the signature…</p>' : ''}`;
+}
+// an older record arrives without its signature (to keep the phone light); open it and the full record is fetched
+async function loadFullRecord(id) {
+  try { const full = await rpc('hs_record', { rid: id, ...who() }); if (full && full.id === id) { state.records = state.records.map(x => x.id === id ? full : x); if (state.sheet && state.sheet.kind === 'record' && state.sheet.id === id) renderSheet(); } } catch {}
+}
+// ---------- follow-up lists: home (site supervisors) and Office ----------
+function followHTML(recs, cons, empty) {
+  const rank = r => ({ bad: 0, warn: 1, good: 2 })[incState(r).c];
+  const inc = recs.filter(incOpen).sort((a, b) => rank(a) - rank(b) || a.createdAt.localeCompare(b.createdAt));
+  const con = cons.filter(r => r.type === 'contractor' && !r.removed && !r.pending && conStatus(r).level === 'bad');
+  if (!inc.length && !con.length) return empty;
+  return `${inc.length ? `<div class="list">${inc.slice(0, 8).map(r => recordRow(r)).join('')}</div>${inc.length > 8 ? `<p class="muted small">and ${inc.length - 8} more in Logged</p>` : ''}` : ''}
+    ${con.length ? `<p class="eyebrow" style="margin-top:${inc.length ? 10 : 0}px">Contractors not cleared</p><div class="list" style="margin-top:6px">${con.slice(0, 8).map(conRowHTML).join('')}</div>` : ''}`;
+}
+function followHomeHTML(site) {
+  const recs = allRecords().filter(r => r.site === site); const h = followHTML(recs, recs, ''); if (!h) return '';
+  return `<section><div class="sec-h"><h3>To follow up</h3></div>${h}</section>`;
+}
+// ---------- monthly SHEQ report per division (Office) ----------
+const reportAll = () => !SUPA || isAdmin() || isExec();
+const reportDivs = () => reportAll() ? [...new Set([...DIVISIONS, ...Object.values(SITES).map(x => x.division)].filter(Boolean))] : divsLed();
+const monthLabel = m => new Date(m + '-15T12:00:00').toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' });
+function reportPickHTML() {
+  const n = new Date(); const months = Array.from({ length: 12 }, (_, i) => { const d = new Date(n.getFullYear(), n.getMonth() - i, 1); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; });
+  const divs = reportDivs(); const m = state.repMonth || months[0]; const dv = state.repDiv ?? (reportAll() ? '' : divs[0] || '');
+  return `<section class="ocard"><h3>Monthly SHEQ report</h3><p class="muted small">Everything logged on site in a month, per ${esc(divWord())}: activity per site, incidents and their follow-up, open items, contractors, PPE and staff competence. Print it or save it as a PDF for management, clients and audits.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px"><div class="field" style="min-width:150px"><label for="repMonth">Month</label><select id="repMonth" data-bind="repMonth">${months.map(k => `<option value="${k}" ${k === m ? 'selected' : ''}>${esc(monthLabel(k))}</option>`).join('')}</select></div>
+      ${flatDivs() ? '' : `<div class="field grow" style="min-width:180px"><label for="repDiv">${esc(divWord(false, true))}</label><select id="repDiv" data-bind="repDiv">${reportAll() ? `<option value="" ${dv ? '' : 'selected'}>All ${esc(divWord(true))}</option>` : ''}${divs.map(x => `<option ${x === dv ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>`}
+      <button class="btn dark" data-act="mkReport">${ic('clip')}Make the report</button></div></section>`;
+}
+function sheetReport(s) {
+  const label = monthLabel(s.month); const divName = s.div || (flatDivs() ? (COMPANY.short || COMPANY.name || '') : 'All ' + divWord(true));
+  const inDiv = sid => !s.div || divOfSite(sid) === s.div;
+  const rows = (s.rows || []).filter(r => inDiv(r.site));
+  const siteName = sid => SITES[sid]?.name || (siteRow(sid) || {}).name || (rows.find(r => r.site === sid) || {}).siteName || sid;
+  const ids = [...new Set([...Object.values(SITES).filter(x => inDiv(x.id)).map(x => x.id), ...rows.map(r => r.site)])].filter(Boolean);
+  const nSig = r => r.nSigned ?? ((r.attendees || []).length + (r.late || []).length);
+  const of = (t, f) => rows.filter(r => r.type === t && (!f || f(r)));
+  const per = ids.map(id => { const R = rows.filter(r => r.site === id); const c = (t, f) => R.filter(r => r.type === t && (!f || f(r))).length;
+    return { id, name: siteName(id), dsti: c('dsti'), closed: c('dsti', r => r.closeout), insp: c('inspection'), open: R.filter(r => r.type === 'inspection').reduce((n, r) => n + (r.openFindings || 0), 0),
+      tbt: c('toolbox'), sig: R.filter(r => r.type === 'toolbox').reduce((n, r) => n + nSig(r), 0), inc: c('incident'), unsafe: c('photo', r => r.kind === 'unsafe'), unsafeOpen: c('photo', r => r.kind === 'unsafe' && r.status !== 'closed'), ppe: c('ppe') }; })
+    .filter(p => p.dsti + p.insp + p.tbt + p.inc + p.unsafe + p.ppe > 0 || SITES[p.id]).sort((a, b) => a.name.localeCompare(b.name));
+  const tot = k => per.reduce((n, p) => n + p[k], 0);
+  const incs = of('incident'); const byType = INC_TYPES.map(t => [t.name, incs.filter(r => r.incType === t.id).length]).filter(x => x[1]);
+  const checks = of('check'); const stopped = checks.filter(r => r.verdict === 'bad').length;
+  const kpi = (n, t) => `<div><b>${n}</b><span>${esc(t)}</span></div>`;
+  const openIns = of('inspection', r => r.openFindings > 0); const openHaz = of('photo', r => r.kind === 'unsafe' && r.status !== 'closed');
+  const cons = allRecords().filter(r => r.type === 'contractor' && !r.removed && !r.pending && inDiv(r.site));
+  const staff = Object.values(WORKER).filter(w => !w.onsite && (!s.div || w.div === s.div)); const lv = { good: 0, warn: 0, bad: 0 }; staff.forEach(w => { lv[verdict(w, w.task || 'general').level]++; });
+  const ppes = of('ppe'); const now = new Date();
+  const th = (...c) => `<tr>${c.map(x => `<th${x[0] === '#' ? ' class="n"' : ''}>${esc(x.replace(/^#/, ''))}</th>`).join('')}</tr>`;
+  const sec = (t, inner) => `<section><div class="sec-h"><h3>${esc(t)}</h3></div>${inner}</section>`;
+  return { title: 'Monthly SHEQ report', body: `<p class="muted small rsub">${esc(divName)} · ${esc(label)} · ${rows.length} records from site</p>
+    <div class="rkpis">${kpi(tot('dsti'), `DSTIs (${tot('closed')} closed out)`)}${kpi(tot('insp'), 'Inspections')}${kpi(tot('open') + openHaz.length, 'Open findings and unsafe conditions')}${kpi(tot('tbt'), `Toolbox talks (${tot('sig')} signatures)`)}${kpi(incs.length, 'Incidents and near misses')}${kpi(tot('unsafe'), 'Unsafe conditions reported')}${kpi(checks.length, `Staff checks (${stopped} stopped)`)}${kpi(ppes.length, 'PPE issues signed for')}</div>
+    ${sec('Per site', per.length ? `<div class="tscroll"><table class="rtable"><thead>${th('Site', '#DSTIs', '#Closed out', '#Inspections', '#Open findings', '#Toolbox talks', '#Signatures', '#Incidents', '#Unsafe (open)', '#PPE')}</thead><tbody>${per.map(p => `<tr><td>${esc(p.name)}</td><td class="n">${p.dsti}</td><td class="n">${p.closed}</td><td class="n">${p.insp}</td><td class="n">${p.open}</td><td class="n">${p.tbt}</td><td class="n">${p.sig}</td><td class="n">${p.inc}</td><td class="n">${p.unsafe} (${p.unsafeOpen})</td><td class="n">${p.ppe}</td></tr>`).join('')}</tbody>${per.length > 1 ? `<tfoot><tr><td>Total</td><td class="n">${tot('dsti')}</td><td class="n">${tot('closed')}</td><td class="n">${tot('insp')}</td><td class="n">${tot('open')}</td><td class="n">${tot('tbt')}</td><td class="n">${tot('sig')}</td><td class="n">${tot('inc')}</td><td class="n">${tot('unsafe')} (${tot('unsafeOpen')})</td><td class="n">${tot('ppe')}</td></tr></tfoot>` : ''}</table></div>` : '<div class="empty">No sites.</div>')}
+    ${sec('Incidents and near misses', incs.length ? `${byType.length ? `<p class="small" style="margin-bottom:6px">${esc(byType.map(([n, c]) => c + ' ' + n.toLowerCase()).join(' · '))}</p>` : ''}<div class="tscroll"><table class="rtable"><thead>${th('Reference', 'Date', 'Site', 'What happened', 'Type', 'Follow-up')}</thead><tbody>${incs.map(r => `<tr><td class="mono">${esc(r.ref || '')}</td><td>${esc(fmtShort(r.when || r.createdAt))}</td><td>${esc(siteName(r.site))}</td><td>${esc((r.description || r.title || '').slice(0, 140))}${r.inv && r.inv.roots && r.inv.roots.length ? `<br><span class="muted small">Root causes: ${esc(r.inv.roots.map(k => ROOT[k] || k).join(', '))}</span>` : ''}</td><td>${esc(INC[r.incType]?.name || '')}${r.inv && r.inv.reportable === 'yes' ? '<br><b>Reportable (s24)</b>' : ''}</td><td>${esc(incState(r).t)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small">No incidents or near misses reported.</p>')}
+    ${sec('Still open', openIns.length || openHaz.length ? `<div class="tscroll"><table class="rtable"><thead>${th('Date', 'Site', 'Item', 'By')}</thead><tbody>${openIns.map(r => `<tr><td>${esc(fmtShort(r.createdAt))}</td><td>${esc(siteName(r.site))}</td><td>${esc(r.title || 'Inspection')}: ${r.openFindings} open finding${r.openFindings > 1 ? 's' : ''}</td><td>${esc(r.by || '')}</td></tr>`).join('')}${openHaz.map(r => `<tr><td>${esc(fmtShort(r.createdAt))}</td><td>${esc(siteName(r.site))}</td><td>Unsafe condition: ${esc((r.note || '').slice(0, 120))}</td><td>${esc(r.by || '')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small">Every finding and unsafe condition from this month is closed out.</p>')}
+    ${sec('Contractors on site (today)', cons.length ? `<div class="tscroll"><table class="rtable"><thead>${th('Contractor', 'Site', 'Scope', 'Status')}</thead><tbody>${cons.map(c => { const st = conStatus(c); return `<tr><td>${esc(c.company)}</td><td>${esc(siteName(c.site))}</td><td>${esc(c.scope || '')}</td><td>${st.miss.length ? 'Not cleared: missing ' + esc(st.miss.join(', ')) : st.warn ? 'Cleared · ' + esc(st.warn) : 'Cleared'}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="small">No contractors listed on these sites.</p>')}
+    ${ppes.length ? sec('PPE issued', `<div class="tscroll"><table class="rtable"><thead>${th('Date', 'Person', 'Site', 'Items', 'Why')}</thead><tbody>${ppes.map(r => `<tr><td>${esc(fmtShort(r.createdAt))}</td><td>${esc(r.workerName || '')}</td><td>${esc(siteName(r.site))}</td><td>${esc(ppeWords(r))}</td><td>${esc(PPE_REASON[r.reason] || '')}</td></tr>`).join('')}</tbody></table></div>`) : ''}
+    ${staff.length ? sec('Staff competence (today)', `<p class="small">${staff.length} staff in ${esc(divName)}: <b>${lv.good}</b> cleared for their usual task, <b>${lv.warn}</b> with a certificate due soon, <b>${lv.bad}</b> not cleared (a certificate expired or not on file).</p>`) : ''}
+    ${sec('Sign-off', `<p class="small">Prepared by ${esc(ME.name || '')} on ${esc(fmtDate(now))} from the records logged in H&amp;S on Command Mobile.</p><div class="rsign"><div>Reviewed by (name)</div><div>Signature</div><div>Date</div></div>`)}
+    <button class="btn hivis block" data-act="printReport" style="margin-top:6px">${ic('down')}Print or save as PDF</button>` };
+}
 /* ---------- a record as a signed document: print it, or save it as a PDF from the print window (audits, client files) ---------- */
-const REC_NAME = { dsti: 'Daily Safe Task Instruction', inspection: 'Inspection record', toolbox: 'Toolbox talk attendance', incident: 'Incident report', check: 'Staff competence check', photo: 'Site photo record' };
+const REC_NAME = { dsti: 'Daily Safe Task Instruction', inspection: 'Inspection record', toolbox: 'Toolbox talk attendance', incident: 'Incident report', check: 'Staff competence check', photo: 'Site photo record', contractor: 'Contractor on site', ppe: 'PPE issue record' };
 function printRec(id) {
-  const r = allRecords().find(x => x.id === id); const src = document.querySelector('#sheetHost .sheet-body'); if (!r || !src) return;
-  const body = src.cloneNode(true); body.querySelectorAll('button, .rowbtns, .addrow, input, textarea').forEach(x => x.remove());
-  let d = document.getElementById('printDoc'); if (!d) { d = document.createElement('div'); d.id = 'printDoc'; document.body.appendChild(d); }
+  const r = allRecords().find(x => x.id === id); const html = sheetPrintBody(); if (!r || html === null) return;
   const now = new Date();
-  d.innerHTML = `<header class="pd-h"><span class="pd-lg"><img src="${logoSrc()}" alt=""></span><div class="grow"><p class="pd-co">${esc(COMPANY.name || '')}</p><h1>${esc(REC_NAME[r.type] || 'Record')}</h1><p class="pd-sub">${esc(r.title || '')}</p></div><div class="pd-ref"><b>${esc(r.ref || r.id)}</b><span>${esc(SITES[r.site]?.name || r.siteName || '')}</span><span>${esc(fmtDate(r.createdAt))} ${esc(fmtTime(r.createdAt))}</span></div></header>
-    <main class="pd-b">${body.innerHTML}</main>
-    <footer class="pd-f">Logged in H&amp;S on Command Mobile by ${esc(r.by || '')} · printed ${esc(fmtDate(now))} ${esc(fmtTime(now.toISOString()))} · record ${esc(r.id)}</footer>`;
+  printDoc({ name: REC_NAME[r.type] || 'Record', sub: r.title || '', ref: [r.ref || r.id, SITES[r.site]?.name || r.siteName || '', fmtDate(r.createdAt) + ' ' + fmtTime(r.createdAt)], html,
+    foot: `Logged in H&amp;S on Command Mobile by ${esc(r.by || '')} · printed ${esc(fmtDate(now))} ${esc(fmtTime(now.toISOString()))} · record ${esc(r.id)}` });
+}
+function printReport() {
+  const s = state.sheet; const html = sheetPrintBody(); if (!s || s.kind !== 'report' || html === null) return; const now = new Date();
+  printDoc({ name: 'Monthly SHEQ report', sub: (s.div || (flatDivs() ? '' : 'All ' + divWord(true))) + (s.div || !flatDivs() ? ' · ' : '') + monthLabel(s.month), ref: ['REP-' + s.month.replace('-', ''), monthLabel(s.month), 'Printed ' + fmtDate(now)], html,
+    foot: `Made in H&amp;S on Command Mobile by ${esc(ME.name || '')} · printed ${esc(fmtDate(now))} ${esc(fmtTime(now.toISOString()))}` });
+}
+function sheetPrintBody() {
+  const src = document.querySelector('#sheetHost .sheet-body'); if (!src) return null;
+  const body = src.cloneNode(true); body.querySelectorAll('button, .rowbtns, .addrow, input, textarea, select').forEach(x => x.remove()); return body.innerHTML;
+}
+function printDoc(o) {
+  let d = document.getElementById('printDoc'); if (!d) { d = document.createElement('div'); d.id = 'printDoc'; document.body.appendChild(d); }
+  d.innerHTML = `<header class="pd-h"><span class="pd-lg"><img src="${logoSrc()}" alt=""></span><div class="grow"><p class="pd-co">${esc(COMPANY.name || '')}</p><h1>${esc(o.name)}</h1><p class="pd-sub">${esc(o.sub || '')}</p></div><div class="pd-ref">${o.ref.map((x, i) => i ? `<span>${esc(x)}</span>` : `<b>${esc(x)}</b>`).join('')}</div></header>
+    <main class="pd-b">${o.html}</main>
+    <footer class="pd-f">${o.foot}</footer>`;
   document.body.classList.add('printing');
   const done = () => { document.body.classList.remove('printing'); window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
@@ -2497,7 +2752,7 @@ async function logCheck(decision) {
 const adminName = () => (Object.values(ROLES).find(r => r.role === 'admin') && WORKER[Object.values(ROLES).find(r => r.role === 'admin').pid]?.name) || 'the Safety Manager';
 const apTitle = ref => (STATIC.letters && STATIC.letters[ref] && STATIC.letters[ref].short) || (DATA && DATA.appts && DATA.appts[ref]) || ref;
 const reqLabel = r => r.kind === 'notify' ? `Notifications ${r.on ? 'on' : 'off'} for ${r.siteName || (SITES[r.site] && SITES[r.site].name) || 'a site'}` : [...(r.appointments || []).map(apTitle), ...(r.certs || []).map(c => (COMPS[c] && COMPS[c].name) || c)].join(', ');
-const isFormSheet = () => state.sheet && ['addPerson', 'addCert', 'addId', 'request', 'sign', 'approve', 'appt', 'settings', 'signin', 'dstiClose', 'dstiLate', 'team', 'hazClose'].includes(state.sheet.kind);
+const isFormSheet = () => state.sheet && ['addPerson', 'addCert', 'addId', 'request', 'sign', 'approve', 'appt', 'settings', 'signin', 'dstiClose', 'dstiLate', 'team', 'hazClose', 'incInv', 'incClose', 'contractor', 'ppe'].includes(state.sheet.kind);
 function luhn(id) { let sum = 0; for (let i = 0; i < id.length; i++) { let d = +id[id.length - 1 - i]; if (i % 2) { d *= 2; if (d > 9) d -= 9; } sum += d; } return sum % 10 === 0; }
 function applyFeed(f, quiet) {
   if (!f) return;
@@ -3212,6 +3467,65 @@ const H = {
   galleryPhoto: el => { photoTarget = el.dataset.target; $('#galleryFile').click(); },
   actView: el => { state.actView = el.dataset.v; renderMain(); },
   auView: el => { state.auView = el.dataset.v; renderOffice(); if (state.tab === 'office') renderMain(true); },
+  incInv: el => { const r = allRecords().find(x => x.id === el.dataset.id); if (!r) return; const v = r.inv || {};
+    const d = { immediate: v.immediate || '', roots: (v.roots || []).slice(), rootNote: v.rootNote || '', reportable: v.reportable || '', s24At: v.s24At || '', s24Ref: v.s24Ref || '', wclAt: v.wclAt || '', wclRef: v.wclRef || '', actions: (v.actions || []).map(a => ({ ...a })), err: '' };
+    if (!d.actions.length) d.actions.push({ id: uid(), what: '', whoId: '', who: '', due: isoDay(addDays(new Date(), 7)) });
+    state.sheet = { kind: 'incInv', id: r.id, d }; renderSheet(); },
+  iiRoot: el => { tog(state.sheet.d.roots, el.dataset.k); renderSheet(); },
+  iiAdd: () => { state.sheet.d.actions.push({ id: uid(), what: '', whoId: '', who: '', due: isoDay(addDays(new Date(), 7)) }); renderSheet(); },
+  iiDel: el => { state.sheet.d.actions.splice(+el.dataset.i, 1); renderSheet(); },
+  iiSave: el => { const s = state.sheet; const d = s.d; const r = allRecords().find(x => x.id === s.id); if (!r) return;
+    const acts = d.actions.filter(a => a.done || (a.what || '').trim() || a.whoId);
+    const err = d.immediate.trim().length < 3 ? 'Say what directly caused it.' : !d.roots.length ? 'Pick at least one root cause.' : !d.reportable ? 'Say whether it is reportable under section 24.'
+      : !acts.length ? 'Add at least one action that stops it happening again.' : acts.some(a => !a.done && ((a.what || '').trim().length < 3 || !a.whoId || !a.due)) ? 'Every action needs what is to be done, who does it and a due date.' : '';
+    if (err) { d.err = err; renderSheet(); return; }
+    el.disabled = true; const now = new Date().toISOString(); const old = r.inv || {};
+    const inv = { ...old, status: old.status === 'closed' ? 'closed' : 'investigated', immediate: d.immediate.trim(), roots: d.roots.slice(), rootNote: d.rootNote.trim(), reportable: d.reportable,
+      s24At: d.reportable === 'yes' ? d.s24At : '', s24Ref: d.reportable === 'yes' ? d.s24Ref.trim() : '', wclAt: d.wclAt || '', wclRef: (d.wclRef || '').trim(),
+      actions: acts.map(a => ({ id: a.id || uid(), what: (a.what || '').trim(), whoId: a.whoId, who: (WORKER[a.whoId] || {}).name || a.who || '', due: a.due, done: !!a.done, doneAt: a.doneAt || '', doneBy: a.doneBy || '' })),
+      by: old.by || ME.name, byId: old.byId || ME.id || '', at: old.at || now, updatedAt: now };
+    saveDsti(r, { inv, updatedAt: now }, 'Investigation saved.'); },
+  iiDone: el => { const r = allRecords().find(x => x.id === el.dataset.id); if (!r || !r.inv) return; el.disabled = true; const now = new Date().toISOString();
+    saveDsti(r, { inv: { ...r.inv, actions: (r.inv.actions || []).map(a => a.id === el.dataset.a ? { ...a, done: true, doneAt: now, doneBy: ME.name } : a), updatedAt: now }, updatedAt: now }, 'Action marked as done.'); },
+  incClose: el => { state.sheet = { kind: 'incClose', id: el.dataset.id, d: { note: '', err: '' } }; renderSheet(); },
+  icSave: el => { const s = state.sheet; const r = allRecords().find(x => x.id === s.id); if (!r || !r.inv) return;
+    if (s.d.note.trim().length < 3) { s.d.err = 'Say how you know it is fixed.'; renderSheet(); return; }
+    el.disabled = true; const now = new Date().toISOString();
+    saveDsti(r, { inv: { ...r.inv, status: 'closed', closedAt: now, closedBy: ME.name, closedById: ME.id || '', closeNote: s.d.note.trim(), updatedAt: now }, updatedAt: now }, 'Incident closed.'); },
+  openCon: el => { const r = el.dataset.id ? allRecords().find(x => x.id === el.dataset.id) : null; const c = r || {};
+    state.sheet = { kind: 'contractor', id: r ? r.id : '', d: { company: c.company || '', scope: c.scope || '', contact: c.contact || '', phone: c.phone || '', a372: c.a372 || '', sfile: c.sfile || '', coida: c.coida || '', induct: c.induct || '', notes: c.notes || '', err: '' } }; renderSheet(); },
+  cnSave: async el => { const s = state.sheet; const d = s.d; const r = s.id ? allRecords().find(x => x.id === s.id) : null;
+    if (d.company.trim().length < 2) { d.err = 'Give the company name.'; renderSheet(); return; }
+    if (!r && SUPA && !state.site) { d.err = 'Choose a site first.'; renderSheet(); return; }
+    el.disabled = true; const now = new Date().toISOString();
+    const { pending, local, ...base } = r || { ...baseRecord('contractor', 'CON'), present: [] };
+    const rec = { ...base, title: d.company.trim(), company: d.company.trim(), scope: d.scope.trim(), contact: d.contact.trim(), phone: d.phone.trim(), a372: d.a372, sfile: d.sfile, coida: d.coida, induct: d.induct, notes: d.notes.trim(), updatedAt: now, updatedBy: ME.name };
+    try { const res = await persist({ record: rec, photos: [] }); state.sheet = null; renderSheet(); renderMain(true); renderOffice(); toast(res === 'queued' ? 'Saved on the phone. It sends when there is signal.' : r ? 'Contractor updated.' : rec.company + ' added to this site.'); }
+    catch { el.disabled = false; toast('Could not save. Try again.'); } },
+  cnRemove: async el => { const s = state.sheet; const r = allRecords().find(x => x.id === s.id); if (!r) return; el.disabled = true;
+    const { pending, local, ...base } = r; const now = new Date().toISOString();
+    try { await persist({ record: { ...base, removed: true, removedAt: now, removedBy: ME.name, updatedAt: now }, photos: [] }); state.sheet = null; renderSheet(); renderMain(true); renderOffice(); toast(r.company + ' taken off this site.'); }
+    catch { el.disabled = false; toast('Could not save. Try again.'); } },
+  ppeSheet: el => { state.sheet = { kind: 'ppe', wid: el.dataset.id, d: { items: {}, other: '', reason: '', sig: null, err: '' } }; renderSheet(); },
+  ppTog: el => { const it = state.sheet.d.items; const n = el.dataset.n; if (it[n]) delete it[n]; else it[n] = { size: '', qty: 1 }; renderSheet(); },
+  ppSign: () => { const back = state.sheet; const w = WORKER[back.wid]; openSign('Sign: ' + (w ? w.name : ''), url => { back.d.sig = url; }, back); },
+  ppSave: async el => { const s = state.sheet; const d = s.d; const w = WORKER[s.wid]; if (!w) return;
+    const items = Object.entries(d.items).map(([n, v]) => ({ n, size: (v.size || '').trim(), qty: +v.qty || 1 })); if (d.other.trim()) items.push({ n: d.other.trim(), size: '', qty: 1 });
+    const err = !items.length ? 'Tick what you are issuing.' : !d.reason ? 'Say why it is issued.' : !d.sig ? w.name + ' signs for it first.' : SUPA && !state.site ? 'Choose a site first.' : '';
+    if (err) { d.err = err; renderSheet(); return; }
+    el.disabled = true;
+    const rec = { ...baseRecord('ppe', 'PPE'), present: [], title: 'PPE issued: ' + w.name, workerId: w.id, workerName: w.name, items, reason: d.reason, sig: d.sig };
+    try { const res = await persist({ record: rec, photos: [] }); state.sheet = { kind: 'worker', id: w.id, task: null }; renderSheet(); renderMain(true); toast(res === 'queued' ? 'Saved on the phone. It sends when there is signal.' : 'PPE issue saved, signed for by ' + w.name + '.'); }
+    catch { el.disabled = false; toast('Could not save. Try again.'); } },
+  mkReport: async el => { const m = ($('#repMonth') || {}).value || state.repMonth; const dv = $('#repDiv') ? $('#repDiv').value : (state.repDiv || ''); if (!m) return;
+    const [y, mo] = m.split('-').map(Number); const t1 = new Date(y, mo - 1, 1), t2 = new Date(y, mo, 1);
+    el.disabled = true; const was = el.innerHTML; el.textContent = 'Making the report…'; let rows = null;
+    if (state.mode === 'supa') { try { rows = await rpc('hs_report', { t1: t1.toISOString(), t2: t2.toISOString(), ...who() }); } catch { rows = null; } }
+    else rows = allRecords().filter(r => !r.pending && new Date(r.createdAt) >= t1 && new Date(r.createdAt) < t2);
+    el.disabled = false; el.innerHTML = was;
+    if (!Array.isArray(rows)) { toast('The report could not be made. Check the signal and try again.'); return; }
+    state.repMonth = m; state.repDiv = dv; state.sheet = { kind: 'report', month: m, div: dv, rows }; renderSheet(); },
+  printReport: () => printReport(),
   hazClose: el => { state.sheet = { kind: 'hazClose', id: el.dataset.id, d: { photos: [], note: '', err: '' } }; renderSheet(); },
   hcSave: async el => {
     const s = state.sheet; const d = s.d; const r = allRecords().find(x => x.id === s.id); if (!r) return;
@@ -3259,11 +3573,14 @@ document.addEventListener('input', e => {
     if (t.dataset.cbind) { s.d[t.dataset.cbind] = t.value; return; }
     if (t.dataset.qbind) { s.d[t.dataset.qbind] = t.value; return; }
     if (t.dataset.dbind) { s.d[t.dataset.dbind] = t.value; return; }
+    if (t.dataset.abind) { const [i, f] = t.dataset.abind.split(':'); const a = s.d.actions && s.d.actions[+i]; if (a) { a[f] = t.value; if (f === 'whoId') a.who = (WORKER[t.value] || {}).name || ''; } return; }
+    if (t.dataset.ibind) { const [n, f] = t.dataset.ibind.split('|'); const it = s.d.items && s.d.items[n]; if (it) it[f] = f === 'qty' ? Math.max(1, Math.min(50, parseInt(t.value, 10) || 1)) : t.value; return; }
     if (t.dataset.lbind) { s.ld[t.dataset.lbind] = t.value.split('\n').map(x => x.trim()).filter(Boolean); return; }
     if (t.dataset.ltpl) { const x = s.ld.templates[+t.dataset.ltpl]; if (t.dataset.f === 'name') x.name = t.value; else x.items = t.value.split('\n').map(v => v.trim()).filter(Boolean); return; }
     if (t.dataset.ljob) { const x = s.ld.jobs[+t.dataset.ljob]; if (t.dataset.f === 'name') x.name = t.value; else x.req = t.value.split(/[,\s]+/).map(v => v.trim().toUpperCase()).filter(Boolean); return; }
   }
   const b = e.target.dataset && e.target.dataset.bind; if (!b) return;
+  if (b === 'repMonth' || b === 'repDiv') { state[b] = e.target.value; return; }
   if (b === 'siQuery' || b === 'roleQuery' || b === 'teamQuery' || b === 'keyQuery') { state[b] = e.target.value; clearTimeout(searchT); const id = e.target.id; searchT = setTimeout(() => { if (state.sheet) { state.sheet.focus = id; renderSheet(); state.sheet.focus = null; } }, 150); return; }
   if (b === 'meQuery') { state.meQuery = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => { const pos = e.target.selectionStart; renderMain(true); const s = $('#meSearch'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch {} } }, 150); return; }
   if (b === 'crewQuery') { state.crewQuery = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => { const pos = e.target.selectionStart; renderMain(true); const s = $('#crewSearch'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch {} } }, 150); return; }
@@ -3294,7 +3611,7 @@ if (DATA) initData(DATA);
 render();
 initCaps();
 setTimeout(() => { if (state.mode === 'connecting') setMode('local'); if (DATA) onData(); }, 11000);
-if (navigator.webdriver) window.__t = { get state() { return state; }, get ME() { return ME; }, get SITES() { return SITES; }, render, renderSheet, renderMain, canManage, canLead, loadAppUse, tipsPref, isSheRep, personal, siteRoleOf, actsFor, tplFor, get WORKER() { return WORKER; }, get SWP() { return SWP; }, get SWP_DATA() { return SWP_DATA; } };   // automated tests only
+if (navigator.webdriver) window.__t = { get state() { return state; }, get ME() { return ME; }, get SITES() { return SITES; }, render, renderSheet, renderMain, canManage, canLead, loadAppUse, tipsPref, isSheRep, personal, siteRoleOf, actsFor, tplFor, get WORKER() { return WORKER; }, get SWP() { return SWP; }, get SWP_DATA() { return SWP_DATA; }, incState, conStatus };   // automated tests only
 window.__hs = { loadFeed: () => loadFeed(), refreshBoot: () => refreshBoot(), people: () => PEOPLE, events: () => EVENTS, members: () => MEMBERS, sites: () => SITE_LIST, loadActivity: () => loadActivity(), pushStatus: () => state.push, open: s => { state.sheet = s; renderSheet(); }, tour: () => startTour(true) };
 })();
 </script>
