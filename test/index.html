@@ -348,9 +348,34 @@ canvas.pad { width: 100%; height: 190px; background: #fff; border-radius: 12px; 
 .tour .tip .n { font-size: .78rem; color: var(--muted); }
 .tour .tip .skip { color: var(--muted); font-weight: 600; font-size: .9rem; padding: 8px 6px; }
 .tour .tip .next { background: var(--chrome); color: var(--chrome-ink); font-weight: 700; padding: 9px 16px; border-radius: 9px; }
+a.btn { text-decoration: none; }
+#printDoc { display: none; }
+@media print {
+  body.printing > *:not(#printDoc) { display: none !important; }
+  body.printing { background: #fff !important; color: #151a23 !important; }
+  body.printing #printDoc { display: block; font-size: 10.5pt; color: #151a23; }
+  #printDoc *:not(.pd-lg) { color: #151a23 !important; background: transparent !important; box-shadow: none !important; }
+  #printDoc .pd-lg { background: #151a23 !important; padding: 6px 8px; border-radius: 4px; -webkit-print-color-adjust: exact; print-color-adjust: exact; display: flex; }
+  #printDoc .pd-h { display: flex; gap: 14px; align-items: flex-start; border-bottom: 2px solid #151a23; padding-bottom: 10px; margin-bottom: 12px; }
+  #printDoc .pd-h img { height: 40px; width: auto; filter: grayscale(1); }
+  #printDoc .pd-h h1 { font-size: 16pt; margin: 2px 0; } #printDoc .pd-co { font-weight: 700; font-size: 9pt; text-transform: uppercase; letter-spacing: .06em; }
+  #printDoc .pd-sub { font-size: 10pt; } #printDoc .pd-ref { text-align: right; display: flex; flex-direction: column; font-size: 9pt; }
+  #printDoc .pd-b .card, #printDoc .pd-b .req, #printDoc .pd-b .li { border: 1px solid #c9d1d9 !important; break-inside: avoid; }
+  #printDoc .chip { border: 1px solid #151a23 !important; } #printDoc img { max-width: 100%; break-inside: avoid; } #printDoc .sigbox img { max-height: 70px; }
+  #printDoc .pd-f { margin-top: 16px; border-top: 1px solid #c9d1d9; padding-top: 6px; font-size: 8pt; color: #5b6673 !important; }
+  @page { margin: 14mm; }
+}
+.ctip { position: absolute; left: 12px; right: 12px; bottom: 88px; z-index: 35; display: flex; justify-content: center; pointer-events: none; }
+.ctip[hidden] { display: none; }
+.ctip-b { pointer-events: auto; width: min(440px, 100%); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; padding: 12px 14px 10px; box-shadow: 0 10px 32px rgba(8,12,18,.22); animation: ctipIn .25s ease; }
+.ctip-b h3 { text-transform: none; letter-spacing: 0; font-size: 1rem; margin: 2px 0 4px; }
+.ctip-b p { font-size: .9rem; color: var(--ink-2); }
+.ctip-b .row { justify-content: space-between; margin-top: 10px; }
+@keyframes ctipIn { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 /* ---------- laptop / desktop: same app, desktop layout (menu down the side, wide pages), like the H&S on Command desktop ---------- */
 @media (min-width: 1000px) {
+  .ctip { left: auto; right: 24px; bottom: 24px; width: 400px; }
   body { font-size: 15px; }
   .phone { display: grid; grid-template-columns: 236px minmax(0, 1fr); grid-template-rows: repeat(6, auto) minmax(0, 1fr); }
   .phone > .testbar, .phone > .ownerbar, .phone > header.top, .phone > .demo, .phone > .viewonly { grid-column: 1 / -1; }
@@ -405,6 +430,7 @@ canvas.pad { width: 100%; height: 190px; background: #fff; border-radius: 12px; 
     </nav>
     <div id="sheetHost"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="ctip" id="ctip" role="note" aria-live="polite" hidden></div>
     <input type="file" id="qrFile" accept="image/*" capture="environment" hidden>
     <input type="file" id="photoFile" accept="image/*" capture="environment" hidden>
     <input type="file" id="galleryFile" accept="image/*" multiple hidden>
@@ -451,6 +477,7 @@ function applyTheme(t) { const r = document.documentElement; if (t === 'light' |
 applyTheme(store.get('hsoc-theme', 'auto'));
 const I = {
   home: '<path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z"/>',
+  down: '<path d="M12 4v11"/><path d="M7 10.5 12 15.5l5-5"/><path d="M5 19.5h14"/>',
   qr: '<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h3v3h-3zM20.5 14v.01M14 20.5h.01M17 20.5h3.5V17"/>',
   clip: '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5M8.8 12.6l2.2 2.2 4.3-4.4"/>',
   talk: '<path d="M4 5h16v10.5H10L5.5 19.5V15.5H4z"/><path d="M8 9h8M8 12h5"/>',
@@ -498,6 +525,7 @@ function applyDocPrefix(p) {
 }
 const docRef = t => String(t).replace(/\bHAR-OHS-/g, docPfx + '-OHS-');
 const flatDivs = () => COMPANY.divisionsOn === false;
+const shortDiv = d => String(d || '').replace(/ \(ISS\)$/, '').replace('Infrastructure Security Solutions', 'ISS');
 const ONE_DIV = 'All sites';
 const divWord = (pl, cap) => { const L = COMPANY.labels || {}; const w = pl ? (L.divisions || (L.division ? L.division + 's' : 'divisions')) : (L.division || 'division'); return cap ? w.charAt(0).toUpperCase() + w.slice(1) : w.toLowerCase(); };
 function applyCompany(co) {
@@ -556,8 +584,19 @@ const canSwitchNotify = sid => isAdmin() || (isSup() && isManager(sid) && hasPer
 // access levels on a site: manager (runs the site and its team), supervisor (logs and signs people in), member (sees it)
 const siteRoleOf = (sid, pid = ME.id) => (MEMBERS.find(m => m.site === sid && m.pid === pid) || {}).role || '';
 const canLead = (sid = state.site) => !SUPA || isAdmin() || (isSup() && ['manager', 'supervisor'].includes(siteRoleOf(sid)));
-const canManage = sid => isAdmin() || (isSup() && siteRoleOf(sid) === 'manager' && hasPerm(ME.id, 'sites'));
+const canManage = sid => isAdmin() || (isSup() && hasPerm(ME.id, 'sites') && (siteRoleOf(sid) === 'manager' || divsLed().includes(divOfSite(sid))));
 const canAddPeople = () => !SUPA || isAdmin() || (isSup() && hasPerm(ME.id, 'sites'));
+// wider views on top of supervisor (always with the person's own PIN): an executive sees every division and site (read-only);
+// a division manager sees every site of their division (and, if allowed to run sites, runs those sites' teams)
+const divOfSite = sid => (SITES[sid] && SITES[sid].division) || (siteRow(sid) || {}).division || '';
+const isExec = (pid = ME.id) => !!SUPA && !!pid && hasPerm(pid, 'allsites');
+const divsLed = (pid = ME.id) => PERMS.filter(p => p.pid === pid && String(p.perm).startsWith('div:')).map(p => p.perm.slice(4));
+const seesWide = () => !!SUPA && isSup() && !isAdmin() && (isExec() || divsLed().length > 0);
+const levelOf = pid => roleOf(pid) === 'admin' ? 'Safety Manager' : roleOf(pid) !== 'supervisor' ? 'Staff' : hasPerm(pid, 'allsites') ? 'Executive' : divsLed(pid).length ? 'Division manager' : 'Supervisor';
+// a SHE representative (appointment A04), signed in with their own link, may log workplace inspections on their sites
+const isSheRep = (sid = state.site) => !!SUPA && personal() && state.authRole === 'worker' && !!sid && !!siteRoleOf(sid) && ((WORKER[ME.id] || {}).ap || []).includes('A04');
+// opened with a personal link: the database knows who this is, so there is no changing user on this device
+const personal = () => !!SUPA && !ownerMode && !!store.get('hsoc-personal', false) && /^HS[A-Z0-9]{22,}$/.test(supaCk || store.get('hsoc-ck', ''));
 const LEVELS = [
   { v: 'manager', name: 'Manager', d: 'Runs the site and its team.' },
   { v: 'supervisor', name: 'Supervisor', d: 'Logs DSTIs, inspections, toolbox talks and staff checks, and signs people in.' },
@@ -583,8 +622,10 @@ function seenPing() {
   const k = 'hsoc-seen-' + ME.id; if (Date.now() - store.get(k, 0) < 30 * 60000) return;
   const ua = navigator.userAgent; const platform = /iPad/.test(ua) ? 'iPad' : /iPhone|iPod/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Macintosh/.test(ua) ? 'Mac' : 'Other';
   const installed = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+  const device = /iPad|Tablet/.test(ua) || touchMac || (/Android/.test(ua) && !/Mobile/.test(ua)) ? 'tablet' : /iPhone|iPod|Android.*Mobile|Mobile/.test(ua) ? 'phone' : 'laptop';
   seenBusy = true;
-  rpc('hs_seen_ping', { tok: state.tok || null, me: ME.id, info: { installed, platform, version: APP_V } }).then(ok => { if (ok) store.set(k, Date.now()); }).catch(() => {}).finally(() => { seenBusy = false; });
+  rpc('hs_seen_ping', { tok: state.tok || null, me: ME.id, info: { installed, platform: touchMac ? 'iPad' : platform, version: APP_V, device } }).then(ok => { if (ok) store.set(k, Date.now()); }).catch(() => {}).finally(() => { seenBusy = false; });
 }
 let appUseAt = 0;
 async function loadAppUse(force) {
@@ -596,6 +637,10 @@ const TYPE_WORD = { dsti: ['DSTI', 'DSTIs'], inspection: ['inspection', 'inspect
 function appUseHTML() {
   const u = state.appUse; if (!u) return `<section class="ocard"><h3>App use</h3><div class="empty">Loading…</div></section>`;
   const seen = Object.fromEntries((u.seen || []).map(x => [x.pid, x]));
+  const devs = {}; (u.devices || []).forEach(d => { (devs[d.pid] = devs[d.pid] || []).push(d); });
+  const keys = Object.fromEntries((u.keys || []).map(k => [k.pid, k]));
+  const DEV_WORD = { phone: 'Phone', tablet: 'Tablet', laptop: 'Laptop' };
+  const devText = id => (devs[id] || []).sort((a, b) => (b.last || '').localeCompare(a.last || '')).map(d => DEV_WORD[d.kind] + (d.installed ? ' (installed)' : ' (browser)')).join(', ');
   const staff = (DATA.staff || []).filter(e => !HIDDEN.has(e.id));
   const rows = staff.map(e => {
     const s = seen[e.id]; const logged = (u.logged || {})[e.id] || {}; const n30 = Object.values(logged).reduce((a, b) => a + b, 0);
@@ -603,22 +648,27 @@ function appUseHTML() {
     return { e, s, logged, n30, last, push: ((u.push || {})[e.id] || 0) > 0, sup: ['supervisor', 'admin'].includes(roleOf(e.id)) };
   });
   const used = rows.filter(r => r.last).sort((a, b) => b.last.localeCompare(a.last)); const never = rows.filter(r => !r.last).sort((a, b) => (b.sup - a.sup) || a.e.n.localeCompare(b.e.n));
-  const week = used.filter(r => daysAgo(r.last) <= 7).length; const inst = rows.filter(r => r.s && r.s.installed).length; const push = rows.filter(r => r.push).length;
+  const week = used.filter(r => daysAgo(r.last) <= 7).length; const push = rows.filter(r => r.push).length;
+  const onPhone = rows.filter(r => (devs[r.e.id] || []).some(d => d.kind !== 'laptop' && d.installed) || (!devs[r.e.id] && r.s && r.s.installed)).length;
+  const onLaptop = rows.filter(r => (devs[r.e.id] || []).some(d => d.kind === 'laptop')).length;
+  const linkOpen = rows.filter(r => keys[r.e.id] && keys[r.e.id].first).length, linkMade = rows.filter(r => keys[r.e.id]).length;
   const view = state.auView || 'never'; const list = view === 'never' ? never : used;
   const what = r => Object.entries(r.logged).sort((a, b) => b[1] - a[1]).map(([t, n]) => n + ' ' + (TYPE_WORD[t] ? TYPE_WORD[t][n > 1 ? 1 : 0] : t)).join(', ');
   const row = r => `<button class="li" data-act="openWorker" data-id="${esc(r.e.id)}"><span class="av">${esc(initials(r.e.n))}</span><span class="grow"><span class="t">${esc(r.e.n)}</span><span class="s" style="display:block">${r.last
-      ? esc(['Last used ' + fmtWhen(r.last), r.s ? (r.s.platform && r.s.platform !== 'Other' ? r.s.platform + ', ' : '') + (r.s.installed ? 'on the home screen' : 'in the browser') : '', r.push ? 'notifications on' : 'notifications off', r.n30 ? '30 days: ' + what(r) : 'nothing logged in 30 days'].filter(Boolean).join(' · '))
-      : esc((r.e.r || []).join(' / ') || r.e.d || '') + (r.sup ? ' · supervisor' + (ROLES[r.e.id] && ROLES[r.e.id].hasPin ? ', PIN set' : ', no PIN yet') : '')}</span></span>${r.last ? (daysAgo(r.last) <= 7 ? '<span class="chip good">Active</span>' : '<span class="chip warn">Quiet</span>') : (r.sup ? '<span class="chip bad">Not yet</span>' : '<span class="chip">Not yet</span>')}</button>`;
+      ? esc(['Last used ' + fmtWhen(r.last), devText(r.e.id) || (r.s ? (r.s.platform && r.s.platform !== 'Other' ? r.s.platform + ', ' : '') + (r.s.installed ? 'on the home screen' : 'in the browser') : ''), keys[r.e.id] ? (keys[r.e.id].first ? 'personal link opened' : 'personal link not opened yet') : '', r.push ? 'notifications on' : 'notifications off', r.n30 ? '30 days: ' + what(r) : 'nothing logged in 30 days'].filter(Boolean).join(' · '))
+      : esc((r.e.r || []).join(' / ') || r.e.d || '') + (r.sup ? ' · ' + levelOf(r.e.id).toLowerCase() + (ROLES[r.e.id] && ROLES[r.e.id].hasPin ? ', PIN set' : ', no PIN yet') : '') + (keys[r.e.id] ? ' · personal link not opened yet' : ' · no personal link yet')}</span></span>${r.last ? (daysAgo(r.last) <= 7 ? '<span class="chip good">Active</span>' : '<span class="chip warn">Quiet</span>') : (r.sup ? '<span class="chip bad">Not yet</span>' : '<span class="chip">Not yet</span>')}</button>`;
   return `<section class="ocard"><h3>App use</h3>
     <div class="kpis">
       <div class="kpi"><b class="num">${used.length}<span class="muted" style="font-size:1rem"> / ${rows.length}</span></b><span>Staff who have used the app</span></div>
-      <div class="kpi"><b class="num">${inst}</b><span>On their home screen</span></div>
+      <div class="kpi"><b class="num">${onPhone}</b><span>Installed on a phone or tablet</span></div>
+      <div class="kpi"><b class="num">${onLaptop}</b><span>Used it on a laptop</span></div>
+      <div class="kpi"><b class="num">${linkOpen}<span class="muted" style="font-size:1rem"> / ${linkMade}</span></b><span>Opened their personal link</span></div>
       <div class="kpi"><b class="num">${week}</b><span>Used it in the last 7 days</span></div>
       <div class="kpi"><b class="num">${push}</b><span>Notifications on</span></div>
     </div>
     <div class="seg">${[['never', 'Not used yet (' + never.length + ')'], ['used', 'Using it (' + used.length + ')']].map(([k, l]) => `<button class="${view === k ? 'on' : ''}" data-act="auView" data-v="${k}">${esc(l)}</button>`).join('')}</div>
     ${list.length ? `<div class="feed">${list.map(row).join('')}</div>` : `<div class="empty">${view === 'never' ? 'Everyone has used the app.' : 'Nobody yet.'}</div>`}
-    <p class="muted small">Counted from the day the app started recording opens (18 Nov 2026); before that only what people logged and PIN sign-ins show. Home screen means opened from the app icon at least once.</p>
+    <p class="muted small">Counted from the day the app started recording opens (18 Nov 2026); before that only what people logged and PIN sign-ins show. Installed means opened from the app icon at least once. Phone, tablet and laptop are counted separately from 8 Dec 2026.</p>
   </section>`;
 }
 function addMonths(iso, m) { const d = new Date(iso + 'T00:00:00'); d.setMonth(d.getMonth() + m); return d.toISOString().slice(0, 10); }
@@ -639,7 +689,7 @@ function rebuildCrew() {
 function buildSites() {
   SITES = {};
   if (SUPA) {
-    SITE_LIST.filter(x => x && x.active !== false && (isAdmin() || MEMBERS.some(m => m.site === x.id && m.pid === (ME.id || store.get('hsoc-me', ''))))).sort((a, b) => a.name.localeCompare(b.name)).forEach(x => { SITES[x.id] = { id: x.id, name: x.name, short: x.name.length > 24 ? x.name.slice(0, 22) + '…' : x.name, kind: [x.project, x.area].filter(Boolean).join(' · ') || 'Site', division: x.division || '', members: [] }; });
+    SITE_LIST.filter(x => x && x.active !== false && (isAdmin() || MEMBERS.some(m => m.site === x.id && m.pid === (ME.id || store.get('hsoc-me', ''))) || (isSup() && (isExec(ME.id || store.get('hsoc-me', '')) || divsLed(ME.id || store.get('hsoc-me', '')).includes(x.division || ''))))).sort((a, b) => a.name.localeCompare(b.name)).forEach(x => { SITES[x.id] = { id: x.id, name: x.name, short: x.name.length > 24 ? x.name.slice(0, 22) + '…' : x.name, kind: [x.project, x.area].filter(Boolean).join(' · ') || 'Site', division: x.division || '', members: [] }; });
   } else {
     [...new Set(CREW.map(w => w.div))].sort((a, b) => (b.startsWith('ISS') ? 1 : 0) - (a.startsWith('ISS') ? 1 : 0) || a.localeCompare(b)).forEach((d, i) => { const id = 'div' + (i + 1); SITES[id] = { id, name: d, short: d.split(' – ')[0], kind: 'Division', members: CREW.filter(w => w.div === d).map(w => w.id) }; });
     (DATA.projects || []).filter(p => p.team.some(id => WORKER[id])).forEach(p => { SITES[p.id] = { id: p.id, name: p.n, short: p.n.length > 24 ? p.n.slice(0, 22) + '…' : p.n, kind: 'Project · ' + p.c, members: [...new Set(p.team)].filter(id => WORKER[id]) }; });
@@ -840,7 +890,7 @@ const state = {
 };
 const isSup = () => !SUPA || state.authRole === 'supervisor' || state.authRole === 'admin';
 const isAdmin = () => !!SUPA && state.authRole === 'admin';
-const officeOK = () => !SUPA || isAdmin(); // the Office view is the Safety Manager's only
+const officeOK = () => !SUPA || isAdmin() || seesWide(); // the Office view: the Safety Manager, executives and division managers
 const pad2 = n => String(n).padStart(2, '0');
 const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 const roleOf = pid => (ROLES[pid] && ROLES[pid].role) || 'worker';
@@ -904,6 +954,36 @@ async function dirFind(code) {
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
 const OFF_MSG = 'H&S on Command is switched off for your company at the moment. Your Safety Manager can tell you more.';
+/* ---------- personal sign-in links ----------
+   The Safety Manager makes each person their own link (…/?k=KEY) and QR code. The key works like the company code, but the
+   database knows whose it is: what they log is in their own name and a PIN only signs in its own person. The app keeps the key,
+   so the person never types a code or picks their name. On an iPhone the key stays in the address bar until the app is added
+   to the home screen, because the home screen app keeps its own storage. */
+const KEY_RE = /^HS[A-Z0-9]{22,}$/;
+const keyClean = v => { let t = String(v || '').trim(); const m = t.match(/[?&#]k=([A-Za-z0-9 -]+)/); if (m) t = m[1]; t = t.replace(/[^A-Za-z0-9]/g, '').toUpperCase(); return KEY_RE.test(t) ? t : ''; };
+const KEY_MSG = { stopped: 'This personal link has been stopped. Ask your Safety Manager for a new one.', unknown: 'That personal link or code does not work. Check that you used the whole link, or ask your Safety Manager for a new one.',
+  off: OFF_MSG, busy: 'Too many tries. Wait a minute and try again.', net: 'Could not reach the server. Check your signal and try again.' };
+const iosDevice = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+async function keyUse(k) {   // 'ok' once this device is set up for the key's person
+  let st = null; try { st = await dirCall('hs_key_seen', { tok: k }); } catch (e) { st = { status: e && e.status && e.status < 500 ? 'unknown' : 'net' }; }
+  if (!st || st.status !== 'ok') return (st && st.status) || 'unknown';
+  if (st.pid !== store.get('hsoc-me', '') || store.get('hsoc-ck', '') !== k) { store.set('hsoc-boot', null); setTok('', 'worker'); ME.id = ''; }
+  store.set('hsoc-me', st.pid); store.set('hsoc-personal', true); store.set('hsoc-manual-code', false);
+  return 'ok';
+}
+function keyFromUrl() {
+  const q = new URLSearchParams(location.search).get('k'); if (q === null) return null;
+  if (!iosDevice() || standalone()) { try { history.replaceState(null, '', location.pathname); } catch {} }
+  return keyClean(q);
+}
+function keyManifest(k) {   // iPhone, in Safari: the home screen app opens with the person's own link
+  if (!iosDevice() || standalone() || !k) return;
+  const l = document.querySelector('link[rel="manifest"]'); if (!l || l.dataset.personal) return; l.dataset.personal = '1';
+  fetch(l.href).then(r => r.json()).then(m => { const base = new URL('./', location.href).href;
+    m.start_url = base + '?k=' + k; m.scope = base; m.id = base; (m.icons || []).forEach(i => { i.src = new URL(i.src, base).href; });
+    l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' })); }).catch(() => {});
+}
 /* ---------- the Demo Company: personal demo links ----------
    The owner makes a link per person (a few days). The link's key works like the company code until it ends; the
    database checks it on every call. Without a link, or once it has ended, the demo shows a short message. */
@@ -965,7 +1045,16 @@ async function initSupa() {
   state.mode = 'supa'; renderPill();
   if (ownerMode) { await ownerStart(); return; }
   if (isDemo() && !(await demoGate())) return;
+  const kq = isDemo() ? null : keyFromUrl();
+  if (kq === '') { codeRejected(KEY_MSG.unknown); return; }
+  if (kq) {
+    const r = await keyUse(kq);
+    if (r === 'net' && store.get('hsoc-ck', '') === kq) { /* no signal: carry on with this phone's copy */ }
+    else if (r !== 'ok') { if (r === 'net') { state.needCode = true; state.codeErr = KEY_MSG.net; render(); } else codeRejected(KEY_MSG[r] || KEY_MSG.unknown); return; }
+    else if (store.get('hsoc-ck', '') !== kq || !store.get('hsoc-boot', null)) { submitCode(kq); return; }
+  }
   supaCk = store.get('hsoc-ck', '');
+  if (personal()) keyManifest(supaCk);
   if (!supaCk && TEST && TEST.code && !store.get('hsoc-manual-code', false)) { submitCode(TEST.code); return; }   // the Test Company fills in its own company code
   if (!supaCk && CO_CFG && CO_CFG.code && !store.get('hsoc-manual-code', false)) { submitCode(CO_CFG.code); return; }   // the Demo link fills in the Demo code
   if (!supaCk) { state.needCode = true; render(); return; }
@@ -982,14 +1071,19 @@ async function codeGone() {
   if (ownerMode) { ownerEnded(); return; }
   if (isDemo()) { let st = null; try { st = await dirCall('hs_demo_seen', { tok: store.get('hsoc-demo-tok', '') }); } catch {} if (!st || st.status !== 'ok') { demoEnded(st && st.status); return; } }
   const ck = supaCk; if (!ck || state._codeGone) return; state._codeGone = true;
+  if (KEY_RE.test(ck)) { let st = null; try { st = await dirCall('hs_key_seen', { tok: ck }); } catch {} state._codeGone = false;
+    if (st && st.status === 'ok') return;   // still fine: a passing hiccup
+    store.set('hsoc-personal', false); codeRejected(KEY_MSG[st && st.status] || KEY_MSG.stopped); return; }
   let f; try { f = await dirFind(ck); } catch {} state._codeGone = false;
   if (f && f.active === false) { codeRejected(OFF_MSG); state.codeKeep = ck; render(); return; }
   codeRejected('This phone’s company code is no longer accepted. Enter the new code.');
 }
 function codeRejected(msg) { supaCk = ''; store.set('hsoc-ck', ''); state.codeKeep = ''; store.set('hsoc-boot', null); setTok('', 'worker'); state.needCode = true; state.codeErr = msg; render(); }
 async function submitCode(code) {
-  const ck = code.trim().toUpperCase(); if (!ck) return;
+  const kk = keyClean(code); const ck = kk || String(code || '').trim().toUpperCase(); if (!ck) return;
   const btn = $('#codeForm button'); if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
+  if (kk) { const r = await keyUse(kk); if (r !== 'ok') { state.codeErr = KEY_MSG[r] || KEY_MSG.unknown; render(); return; } }
+  else if (store.get('hsoc-personal', false)) { store.set('hsoc-personal', false); store.set('hsoc-me', ''); ME.id = ''; setTok('', 'worker'); }   // the company code: everyone picks their own name
   const f = CO_CFG && CO_CFG.sect ? undefined : await dirFind(ck);
   if (f === null) { state.codeErr = 'That code is not right. Check it and try again.'; render(); return; }
   if (f && f.error) { state.codeErr = f.error === 'busy' ? 'Too many tries. Wait a minute and try again.' : 'Could not reach the server. Check your signal and try again.'; render(); return; }
@@ -999,7 +1093,7 @@ async function submitCode(code) {
   try {
     const b = await rpc('hs_boot', { tok: null, me: null });
     if (!b) { supaCk = ''; state.codeErr = 'That code is not right. Check it and try again.'; render(); return; }
-    store.set('hsoc-ck', ck); store.set('hsoc-boot', b); applyBoot(b); afterData();
+    store.set('hsoc-ck', ck); store.set('hsoc-boot', b); applyBoot(b); afterData(); if (kk) { keyManifest(kk); if (ME.id) toast('Signed in as ' + ME.name); }
   } catch { supaCk = ''; state.codeErr = 'Could not reach the server. Check your signal and try again.'; render(); }
 }
 function setTok(tok, role) { state.tok = tok || ''; state.authRole = role || 'worker'; store.set('hsoc-tok', state.tok); store.set('hsoc-role', state.authRole); }
@@ -1259,11 +1353,51 @@ function tourSteps() {
     ['#nav [data-tab="activity"]', 'Logged', 'Everything logged on your sites: DSTIs, inspections, toolbox talks, photos and incidents.'],
   ];
   if (adm) st.push(['#nav [data-tab="office"]', 'Office', 'The whole company at a glance. Only the Safety Manager sees this.']);
+  else if (seesWide()) st.push(['#nav [data-tab="office"]', 'Office', isExec() ? 'Every division and site at a glance: activity, open findings and crew readiness.' : 'Every site of your division at a glance: activity, open findings and crew readiness.']);
   st.push(['#bellBtn', 'Notifications', 'Unsafe conditions, sign-ins and reminders for your sites appear here.']);
   st.push(['.top [aria-label="Menu"]', 'Menu', 'Your details, notifications, switch site, help – and this tour again.']);
   return st.filter(([sel]) => { const el = document.querySelector(sel); return el && !el.hidden && el.offsetParent !== null; });
 }
 function tourKey() { return 'hsoc-tour-' + (ME && ME.id || ''); }
+/* ---------- first-time tips: a short note the first time each person opens a screen or a form. Kept per person
+   (each person's own app); switched off or on again in the menu ---------- */
+const tipsKey = () => 'hsoc-tips-' + (ME && ME.id || '');
+const tipsPref = () => { const p = store.get(tipsKey(), null); return p && typeof p === 'object' ? { on: p.on !== false, seen: p.seen || {} } : { on: true, seen: {} }; };
+function tipFor() {
+  if (!DATA || !ME || !ME.id || state.needCode || state.needSignIn || state.needPin || state.sheet || state.demo || document.querySelector('.tour')) return null;
+  const adm = isAdmin(), dw = divWord(), dws = divWord(true);
+  if (state.flow === 'inspect') return state.draft && state.draft.template
+    ? ['inspect2', 'Doing the inspection', 'Mark every check Pass, Fail or N/A. A fail needs a note on what is wrong and what was done; add a photo if you can. Fails stay open as findings until a supervisor closes them out. Sign at the end to submit.']
+    : ['inspect', 'Choose a checklist', `Checklists for today’s work are at the top, then your ${dw}’s own. Each shows how many checks it has and how often it is due.`];
+  if (state.flow === 'dsti') return ['dsti', 'Daily Safe Task Instruction', 'Start with today’s activities: hazards, controls, permits and the risk rating fill in from the safe work procedure. Check each against today’s conditions, then let every team member sign. The bar at the bottom shows what is still missing.'];
+  if (state.flow === 'toolbox') return ['toolbox', 'Toolbox talk', 'Choose or type the topic and note the key points covered. Each person then signs on your screen; everyone who signs is recorded as attending.'];
+  if (state.flow === 'incident') return ['incident', 'Report an incident', 'If someone is hurt, get help first: 112 from a cellphone. Then say what happened, where and when, and who was involved. The Safety Manager is told as soon as you send it.'];
+  if (state.flow === 'photo') return ['photo', 'Site photo', 'Choose what the photo is for. Each photo is stamped with the site, date, time and your name and kept in the site file. An unsafe condition goes straight to your supervisor and stays open until it is made safe.'];
+  if (state.flow) return null;
+  if (state.tab === 'home') {
+    if (!store.get(tourKey(), false)) return null;   // the tour comes first
+    if (adm) return ['home', 'Your day', `Sites are grouped by ${dw}. Office shows the whole company live. Settings, in the menu, holds supervisors and PINs, personal sign-in links, lists and the company code.`];
+    if (seesWide() && !canLead()) return ['home', 'Your overview', `Your ${dws} and their sites are listed here; a number shows new activity since you last looked. Office shows the live picture across every site you oversee.`];
+    if (canLead()) return ['home', 'Your day on site', 'Check the site at the top, then sign your team in. Today’s list shows what is still to do, starting with the DSTI. Tap an item to do it; it ticks off once it is saved.'];
+    if (isSheRep()) return ['home', 'Your day on site', 'Check your site at the top. As SHE representative you can do workplace inspections here. Site photo reports anything unsafe straight to your supervisor and the Safety Manager.'];
+    return ['home', 'Your day on site', 'Check your site at the top. Use Site photo to report anything unsafe: your supervisor and the Safety Manager are told at once. My certificates shows what is valid and what is due.'];
+  }
+  if (state.tab === 'crew') return ['crew', 'Crew and certificates', 'Everyone on this site with their certificates. Green is valid, amber expires soon and red has expired or is not on file. Tap a person for the detail.'];
+  if (state.tab === 'scan') return ['scan', 'Check a worker', 'Choose the job, then photograph the QR code on the staff card. The app shows at once whether that person holds the certificates for it, even with no signal.'];
+  if (state.tab === 'activity') return ['activity', 'Logged', 'Everything logged on your sites, newest first. Tap a record to open it. Findings and unsafe conditions stay marked until they are closed out.'];
+  if (state.tab === 'office') return ['office', 'Office', 'The live picture: activity in the last 7 days, open findings and crew readiness per site. It updates as teams log on site.' + (adm ? ' App use, further down, shows who has the app and who uses it.' : '')];
+  return null;
+}
+function renderTip() {
+  const el = document.getElementById('ctip'); if (!el) return;
+  const p = tipsPref(); const t = (navigator.webdriver && !store.get('hsoc-tips-test', false)) || !p.on ? null : tipFor();
+  if (!t || p.seen[t[0]]) { el.hidden = true; el.dataset.k = ''; return; }
+  if (el.dataset.k === t[0] && !el.hidden) return;
+  el.dataset.k = t[0];
+  el.innerHTML = `<div class="ctip-b"><p class="eyebrow">Tip · first time here</p><h3>${esc(t[1])}</h3><p>${esc(t[2])}</p><div class="row"><button class="link" data-act="tipsOff">Turn tips off</button><button class="btn sm dark" data-act="tipOk" data-k="${esc(t[0])}">Got it</button></div></div>`;
+  el.hidden = false;
+}
+function tipsSet(p) { store.set(tipsKey(), p); renderTip(); }
 function startTour(force) {
   if (document.querySelector('.tour') || !DATA || !ME || state.needCode || state.needSignIn || state.needPin || state.flow) return;
   if (!force && store.get(tourKey(), false)) return;
@@ -1271,7 +1405,7 @@ function startTour(force) {
   let i = 0; const box = document.createElement('div'); box.className = 'tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'App tour');
   box.innerHTML = '<div class="spot"></div><div class="tip"><h3></h3><p></p><div class="row"><span class="n"></span><span class="row" style="margin:0;gap:6px"><button class="skip">Skip</button><button class="next">Next</button></span></div></div>';
   document.body.appendChild(box);
-  const end = () => { store.set(tourKey(), true); box.remove(); window.removeEventListener('resize', show); };
+  const end = () => { store.set(tourKey(), true); box.remove(); window.removeEventListener('resize', show); renderTip(); };
   const show = () => {
     const [sel, h, t] = steps[i]; const el = document.querySelector(sel); if (!el) { end(); return; }
     const r = el.getBoundingClientRect(), pad = 6, spot = box.querySelector('.spot'), tip = box.querySelector('.tip');
@@ -1293,14 +1427,14 @@ function maybeTour() { if (navigator.webdriver) return;   // not during automate
 function render() { renderOwnerBar(); seenPing(); if (isAdmin() && !state.appUse) loadAppUse(); $('#demoBar').hidden = !DATA || !!state.needCode || store.get('sheq-demo-hidden', false); renderPill(); renderBell(); renderNav(); renderMain(); renderOffice(); renderSheet(); maybeTour(); }
 function viewCode() {
   return `<div class="signin gut">
-    <div class="hero"><img src="${sect && sect !== 'public' && sect !== 'hstest' ? logoSrc() : LOGO}" alt="H&amp;S on Command"><h1>H&amp;S on Command Mobile</h1><p>Enter your company code. You only do this once on this phone.</p></div>
+    <div class="hero"><img src="${sect && sect !== 'public' && sect !== 'hstest' ? logoSrc() : LOGO}" alt="H&amp;S on Command"><h1>H&amp;S on Command Mobile</h1><p>Open the personal link you were sent, or enter your personal code or the company code. You only do this once on this device.</p></div>
     <form id="codeForm" class="stack" style="gap:10px" autocomplete="off">
-      <label for="ckInput" class="lab" style="font-weight:700;font-size:.9rem">Company code</label>
-      <input id="ckInput" name="ck" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXX-XXXX-XXXX" value="${esc(state.codeKeep || '')}">
+      <label for="ckInput" class="lab" style="font-weight:700;font-size:.9rem">Personal code or company code</label>
+      <input id="ckInput" name="ck" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="HS… or XXX-XXXX-XXXX" value="${esc(state.codeKeep || '')}">
       ${state.codeErr ? `<p class="small" style="color:var(--bad);font-weight:600" role="alert">${esc(state.codeErr)}</p>` : ''}
       <button class="btn dark block" type="submit">Continue</button>
     </form>
-    <p class="muted small">Ask the Safety Manager for the code.</p>
+    <p class="muted small">You can also paste your whole personal link here. No link yet? Ask the Safety Manager.</p>
   </div>`;
 }
 function viewPin() {
@@ -1315,19 +1449,20 @@ function viewPin() {
       <button class="btn dark block" type="submit">Sign in</button>
     </form>
     <button class="btn ghost block" data-act="skipPin">Continue without PIN (worker access)</button>
-    <button class="link" data-act="changeUser" style="align-self:center">Not ${esc(ME.name.split(' ')[0])}? Change user</button>
+    ${personal() ? '' : `<button class="link" data-act="changeUser" style="align-self:center">Not ${esc(ME.name.split(' ')[0])}? Change user</button>`}
   </div>`;
 }
 async function submitPin(pin) {
   const btn = $('#pinForm button'); if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
   try {
-    const r = await rpc('hs_login', { pid: ME.id, pin: String(pin || '').trim() });
-    if (r && r.token) { setTok(r.token, r.role); state.needPin = false; state.pinErr = ''; buildSites(); render(); state._evSig = ''; pushSync(); loadActivity(); maybeOpenAlerts(); refreshBoot(); pullRecords(); loadFeed(); toast(r.role === 'admin' ? 'Signed in as Safety Manager' : 'Signed in as supervisor'); return; }
+    const r = await rpc('hs_login', { pid: ME.id, pin: String(pin || '').trim() }); if (r && r.error === 'other') { state.pinErr = 'This app is signed in with another person’s link. Use your own link.'; render(); return; }
+    if (r && r.token) { setTok(r.token, r.role); state.needPin = false; state.pinErr = ''; buildSites(); render(); state._evSig = ''; pushSync(); loadActivity(); maybeOpenAlerts(); refreshBoot(); pullRecords(); loadFeed(); toast(r.role === 'admin' ? 'Signed in as Safety Manager' : 'Signed in as ' + levelOf(ME.id).toLowerCase()); return; }
     state.pinErr = { wrong: 'That PIN is not right. After 5 wrong tries the account locks for 15 minutes.', locked: 'Too many wrong tries. Wait 15 minutes, or ask the Safety Manager to set a new PIN.', nopin: 'Your PIN has not been set yet. Ask the Safety Manager. You can carry on with worker access.', worker: 'You are not set up as a supervisor. Carry on with worker access.' }[r && r.error] || 'Could not sign in. Try again.';
   } catch { state.pinErr = 'Could not reach the server. Check your signal and try again.'; }
   render();
 }
 function viewSignIn() {
+  if (personal()) return `<div class="signin gut"><div class="hero"><img src="${logoSrc()}" alt="${esc(COMPANY.short)}"><h1>You are not on the staff list</h1><p>Your personal link works, but your name is no longer on ${esc(COMPANY.short || COMPANY.name)}’s staff list. Ask the Safety Manager.</p></div></div>`;
   const q = (state.meQuery || '').trim().toLowerCase();
   const words = q.split(/\s+/).filter(Boolean);
   const list = q.length < 2 ? [] : CREW.filter(w => { const hay = (w.name + ' ' + w.no).toLowerCase(); const parts = hay.split(/\s+/); return words.every(x => parts.some(pt => pt.startsWith(x))); }).slice(0, 6);
@@ -1366,7 +1501,7 @@ function renderMain(keepScroll) {
   else if (state.tab === 'office') html = `<div class="gut">${viewOffice()}</div>`;
   m.innerHTML = html;
   if (keepScroll) m.scrollTop = top;
-  hydratePhotos(m);
+  hydratePhotos(m); renderTip();
 }
 function renderOffice() { const ok = officeOK(); $('.stage').classList.toggle('no-office', !ok); if (!ok || !DATA || state.needCode || state.needSignIn || state.needPin) return; if (state.tab === 'office' && !state.flow) renderMain(true); }
 wide.addEventListener('change', () => render());
@@ -1436,6 +1571,7 @@ function viewHome() {
       <button class="tile wide" data-act="startFlow" data-flow="incident">${ic('alert')}<span><b>Report incident</b><span class="s">Incident or near miss</span></span></button>
     </div>` : `<div class="actions">
       <button class="tile primary" data-act="startFlow" data-flow="photo">${ic('camera')}<span><b>Site photo</b><span class="s">Report something unsafe, or photograph the work</span></span></button>
+      ${isSheRep() ? `<button class="tile" data-act="startFlow" data-flow="inspect">${ic('clip')}<span><b>Workplace inspection</b><span class="s">As SHE representative for this site</span></span></button>` : ''}
       <button class="tile" data-act="openWorker" data-id="${esc(ME.id || '')}">${ic('user')}<span><b>My certificates</b><span class="s">What is valid and what is due</span></span></button>
       <button class="tile" data-act="tab" data-tab="scan">${ic('qr')}<span><b>Check a worker</b><span class="s">Scan the card QR code</span></span></button>
       <button class="tile wide" data-act="startFlow" data-flow="incident">${ic('alert')}<span><b>Report incident</b><span class="s">Incident or near miss</span></span></button>
@@ -1531,7 +1667,7 @@ function viewOffice() {
   const ready = Object.values(SITES).map(s => ({ s, r: readiness(s.id) }));
   const waiting = state.outbox.length;
   return `<div class="office">
-    <div class="office-h"><div><p class="eyebrow">Office view · ${esc(COMPANY.name)}</p><h1>Live from site</h1><p class="muted small">What the Safety Manager sees while teams log on site.${waiting ? ` ${waiting} record${waiting > 1 ? 's are' : ' is'} still on a phone waiting for signal.` : ''}</p></div><span class="pill ${state.mode === 'live' || state.mode === 'supa' ? 'live' : ''}" style="background:var(--surface);color:var(--ink)"><i></i><span>${state.mode === 'live' || state.mode === 'supa' ? 'Updating live' : state.mode === 'local' ? 'This device only' : 'Connecting'}</span></span></div>
+    <div class="office-h"><div><p class="eyebrow">Office view · ${esc(COMPANY.name)}</p><h1>Live from site</h1><p class="muted small">${isAdmin() || !SUPA ? 'What the Safety Manager sees while teams log on site.' : isExec() ? 'Every division and site, live as teams log. You see everything; changes stay with the Safety Manager and site managers.' : 'Every site of ' + esc(divsLed().join(' and ')) + ', live as teams log.'}${waiting ? ` ${waiting} record${waiting > 1 ? 's are' : ' is'} still on a phone waiting for signal.` : ''}</p></div><span class="pill ${state.mode === 'live' || state.mode === 'supa' ? 'live' : ''}" style="background:var(--surface);color:var(--ink)"><i></i><span>${state.mode === 'live' || state.mode === 'supa' ? 'Updating live' : state.mode === 'local' ? 'This device only' : 'Connecting'}</span></span></div>
     <div class="kpis">
       <div class="kpi"><b class="num">${recs.filter(r => r.type === 'dsti' && daysAgo(r.createdAt) <= 7).length}</b><span>DSTIs, last 7 days</span></div>
       <div class="kpi"><b class="num">${ins7}</b><span>Inspections, last 7 days</span></div>
@@ -1783,13 +1919,14 @@ function viewDsti() {
 
 /* ----- sheets ----- */
 function renderSheet() {
-  const host = $('#sheetHost'); const s = state.sheet;
+  const host = $('#sheetHost'); const s = state.sheet; renderTip();
   if (!s) { host.innerHTML = ''; return; }
   let title = '', body = '';
   if (s.kind === 'worker') ({ title, body } = sheetWorker(s));
   if (s.kind === 'record') ({ title, body } = sheetRecord(s));
   if (s.kind === 'qrcards') ({ title, body } = sheetQrCards());
   if (s.kind === 'menu') ({ title, body } = sheetMenu());
+  if (s.kind === 'mylink') ({ title, body } = sheetMyLink());
   if (s.kind === 'alerts') ({ title, body } = sheetAlerts());
   if (s.kind === 'push') ({ title, body } = sheetPush(s));
   if (s.kind === 'team') ({ title, body } = sheetTeam(s));
@@ -1868,7 +2005,23 @@ function sheetRecord(s) {
   if (r.type === 'check') {
     body += `<div class="verdict ${r.verdict}">${ic(r.verdict === 'bad' ? 'x' : 'check')}<div><div class="big">${esc(r.decision)}</div><p style="margin-top:4px;font-weight:600">${esc(r.workerName)} · ${esc(r.task)}</p>${(r.reasons || []).length ? `<ul>${r.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div></div>`;
   }
+  if (!r.pending) body += `<button class="btn block" data-act="printRec" data-id="${esc(r.id)}" style="margin-top:6px">${ic('down')}Print or save as PDF</button>`;
   return { title: r.title, body };
+}
+/* ---------- a record as a signed document: print it, or save it as a PDF from the print window (audits, client files) ---------- */
+const REC_NAME = { dsti: 'Daily Safe Task Instruction', inspection: 'Inspection record', toolbox: 'Toolbox talk attendance', incident: 'Incident report', check: 'Staff competence check', photo: 'Site photo record' };
+function printRec(id) {
+  const r = allRecords().find(x => x.id === id); const src = document.querySelector('#sheetHost .sheet-body'); if (!r || !src) return;
+  const body = src.cloneNode(true); body.querySelectorAll('button, .rowbtns, .addrow, input, textarea').forEach(x => x.remove());
+  let d = document.getElementById('printDoc'); if (!d) { d = document.createElement('div'); d.id = 'printDoc'; document.body.appendChild(d); }
+  const now = new Date();
+  d.innerHTML = `<header class="pd-h"><span class="pd-lg"><img src="${logoSrc()}" alt=""></span><div class="grow"><p class="pd-co">${esc(COMPANY.name || '')}</p><h1>${esc(REC_NAME[r.type] || 'Record')}</h1><p class="pd-sub">${esc(r.title || '')}</p></div><div class="pd-ref"><b>${esc(r.ref || r.id)}</b><span>${esc(SITES[r.site]?.name || r.siteName || '')}</span><span>${esc(fmtDate(r.createdAt))} ${esc(fmtTime(r.createdAt))}</span></div></header>
+    <main class="pd-b">${body.innerHTML}</main>
+    <footer class="pd-f">Logged in H&amp;S on Command Mobile by ${esc(r.by || '')} · printed ${esc(fmtDate(now))} ${esc(fmtTime(now.toISOString()))} · record ${esc(r.id)}</footer>`;
+  document.body.classList.add('printing');
+  const done = () => { document.body.classList.remove('printing'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => { try { window.print(); } catch {} setTimeout(done, 60000); }, 250);
 }
 function dstiRecordHTML(r) {
   const chips = a => (a || []).map(x => `<span class="chip">${esc(x)}</span>`).join(' ') || '<span class="muted small">None</span>';
@@ -1929,6 +2082,16 @@ function sheetQrCards() {
   const crew = crewAt(state.site);
   return { title: 'Crew QR cards', body: `<p class="muted small">Each worker carries one of these on their card or hard hat. For a demo, show this screen on a laptop and scan a code with the phone.</p><div class="qrgrid">${crew.map(w => `<div class="qrcard"><img src="${qrDataUrl('SHEQ:' + w.id, 4)}" alt="QR code for ${esc(w.name)}"><b>${esc(w.name)}</b><span>${esc(w.no)} · ${esc(w.role)}</span></div>`).join('')}</div>` };
 }
+function sheetMyLink() {
+  if (!personal()) return { title: 'Another device', body: '<div class="empty">Open the app with your personal link first.</div>' };
+  const link = keyLink(supaCk);
+  return { title: 'Use the app on another device', body: `<p class="muted small">This is your own link. It signs you in as ${esc(ME.name)}, so never send it to someone else.</p>
+    <div class="card" style="display:flex;justify-content:center;background:#fff"><img src="${qrDataUrl(link, 5)}" alt="Your personal QR code" style="max-width:240px;width:100%"></div>
+    <div class="stack" style="gap:6px"><b>On your phone</b><span class="small">Point the camera at this code and open the link. iPhone: in Safari tap Share, then Add to Home Screen. Android: in Chrome tap ⋮, then Install app.</span>
+      <b style="margin-top:6px">On your laptop</b><span class="small">Copy the link, open it in Chrome or Edge and click the install icon in the address bar. Then pin it to the taskbar, or keep the shortcut on the desktop.</span></div>
+    <button class="btn dark block" data-act="myLinkCopy">Copy my link</button>
+    <p class="muted small">If the app asks for a code, use your personal code: <b>${esc(keyShow(supaCk))}</b></p>` };
+}
 function sheetMenu() {
   const n = state.outbox.length;
   const status = (state.mode === 'live' || state.mode === 'supa') ? (isOffline() ? `No signal. ${n ? n + ' record' + (n > 1 ? 's' : '') + ' saved on the phone will send when signal returns.' : 'New records will be saved on the phone until signal returns.'}` : 'Connected. Records reach the office as soon as they are submitted.') : state.mode === 'local' ? 'This copy is not connected to the office, so records stay on this device.' : 'Connecting to the office…';
@@ -1937,16 +2100,18 @@ function sheetMenu() {
     <div class="list">
       <div class="li" style="flex-direction:column;align-items:stretch;gap:8px"><b>Appearance</b><div class="seg" role="group" aria-label="Appearance">${[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button data-act="setTheme" data-v="${v}" class="${(store.get('hsoc-theme', 'auto') || 'auto') === v ? 'on' : ''}" aria-pressed="${(store.get('hsoc-theme', 'auto') || 'auto') === v}">${l}</button>`).join('')}</div><span class="s muted small">Automatic follows your phone’s setting.</span></div>
       ${SUPA ? `<button class="li" data-act="pushSheet"><span class="grow"><b>Notifications</b><span class="s" style="display:block">${esc(PUSH_TXT[state.push || 'off'] || '')}</span></span>${state.push === 'on' ? '<span class="chip good">On</span>' : '<span class="chip">Off</span>'}</button>` : ''}
-      <button class="toggle" data-act="simOffline"><span class="grow"><b>Simulate no signal</b><span class="s muted small" style="display:block">For testing: log something, then switch this off and watch it send.</span></span><span class="sw ${state.simOffline ? 'on' : ''}" aria-hidden="true"></span></button>
+      ${TEST || isDemo() || !SUPA ? `<button class="toggle" data-act="simOffline"><span class="grow"><b>Simulate no signal</b><span class="s muted small" style="display:block">For testing: log something, then switch this off and watch it send.</span></span><span class="sw ${state.simOffline ? 'on' : ''}" aria-hidden="true"></span></button>` : ''}
       ${ownerMode ? `<button class="li" data-act="leaveOwner"><span class="grow"><b>Back to your companies</b><span class="s" style="display:block">Your H&amp;S on Command company page</span></span></button>` : ''}
-      ${!ownerMode && (state.mode === 'local' || state.mode === 'supa') ? `<button class="li" data-act="changeUser"><span class="grow"><b>Change user</b><span class="s" style="display:block">Now: ${esc(ME.name)}</span></span></button>` : ''}
-      <button class="li" data-act="tourAgain"><span class="grow"><b>Show the app tour</b><span class="s" style="display:block">The main buttons, one by one</span></span></button>
+      ${personal() ? `<button class="li" data-act="myLink"><span class="grow"><b>Use the app on another device</b><span class="s" style="display:block">Your QR code and link, for your laptop or a new phone</span></span></button>` : ''}
+      ${!ownerMode && !personal() && (state.mode === 'local' || state.mode === 'supa') ? `<button class="li" data-act="changeUser"><span class="grow"><b>Change user</b><span class="s" style="display:block">Now: ${esc(ME.name)}</span></span></button>` : ''}
+      <button class="toggle" data-act="tipsToggle" aria-pressed="${tipsPref().on}"><span class="grow"><b>Tips</b><span class="s muted small" style="display:block">A short note the first time you open each screen or form</span></span><span class="sw ${tipsPref().on ? 'on' : ''}" aria-hidden="true"></span></button>
+      <button class="li" data-act="tourAgain"><span class="grow"><b>Show the app tour</b><span class="s" style="display:block">The main buttons, one by one${Object.keys(tipsPref().seen).length ? ', and every tip again' : ''}</span></span></button>
       <button class="li" data-act="switchSite"><span class="grow"><b>${SUPA ? 'Switch site' : 'Switch team or project'}</b><span class="s" style="display:block">Now: ${esc(curSite().name)}</span></span></button>
       ${SUPA && roleOf(ME.id) !== 'worker' && !isSup() ? `<button class="li" data-act="pinAgain"><span class="grow"><b>Sign in with your PIN</b><span class="s" style="display:block">For supervisor tools</span></span></button>` : ''}
       ${isAdmin() ? `<button class="li" data-act="settings"><span class="grow"><b>Settings</b><span class="s" style="display:block">Company set-up, supervisors and PINs, people added on site, lists, company code</span></span></button>` : ''}
       ${SUPA && !ownerMode && !(CO_CFG && CO_CFG.sect) && (TEST || isAdmin()) ? `<button class="li" data-act="changeCompany"><span class="grow"><b>${state._ccArmed ? 'Tap again to leave ' + esc(COMPANY.short || COMPANY.name) : 'Change company'}</b><span class="s" style="display:block">${state._ccArmed ? 'This phone forgets the company code and signs you out' : 'Enter another company’s code'}</span></span></button>` : ''}
     </div>
-    <div class="card"><p class="eyebrow">Signed in as</p><p style="margin-top:4px"><b>${esc(ME.name)}</b>${ME.role ? ' · ' + esc(ME.role) : ''}, ${esc(COMPANY.name)}</p>${SUPA ? `<p style="margin-top:4px"><span class="chip ${isSup() ? 'good' : ''}">${state.authRole === 'admin' ? 'Safety Manager access' : state.authRole === 'supervisor' ? 'Supervisor access' : 'Worker access'}</span></p>` : ''}<p class="muted small" style="margin-top:8px">Staff and certificate dates come from H&amp;S on Command as at ${esc(fmtDate(DATA.asOf))}. This is a test version: anything you log here is seen by everyone using the app.</p></div>` };
+    <div class="card"><p class="eyebrow">Signed in as</p><p style="margin-top:4px"><b>${esc(ME.name)}</b>${ME.role ? ' · ' + esc(ME.role) : ''}, ${esc(COMPANY.name)}</p>${SUPA ? `<p style="margin-top:4px"><span class="chip ${isSup() ? 'good' : ''}">${state.authRole === 'admin' ? 'Safety Manager access' : state.authRole === 'supervisor' ? levelOf(ME.id) + ' access' : isSheRep() ? 'SHE representative' : 'Worker access'}</span>${personal() ? ' <span class="chip">Personal link</span>' : ''}</p>` : ''}<p class="muted small" style="margin-top:8px">Staff and certificate dates come from H&amp;S on Command as at ${esc(fmtDate(DATA.asOf))}, updated every morning.${TEST || isDemo() ? ' This is a test version: anything you log here is seen by everyone using it.' : ''}</p></div>` };
 }
 function sheetAlerts() {
   const before = state._alertsSeenBefore || 0; const st = state.push || 'off';
@@ -2026,10 +2191,10 @@ function divisionsHTML() {
   const other = all.filter(x => !DIVISIONS.includes(x.division)); if (other.length) groups.push({ name: 'No ' + divWord() + ' yet', sites: other, none: true });
   const show = groups.filter(g => g.sites.length || (isAdmin() && !g.none));
   if (!show.length) return '';
-  if (flatDivs()) return `<section><div class="sec-h"><h3>Sites</h3><span class="muted small">${isAdmin() ? 'Every site' : 'Your sites'}</span></div><div class="list">${all.sort((a, b) => a.name.localeCompare(b.name)).map(x => { const k = siteNew(x.id);
+  if (flatDivs()) return `<section><div class="sec-h"><h3>Sites</h3><span class="muted small">${isAdmin() || isExec() ? 'Every site' : divsLed().length ? 'Your ' + divWord(divsLed().length > 1) : 'Your sites'}</span></div><div class="list">${all.sort((a, b) => a.name.localeCompare(b.name)).map(x => { const k = siteNew(x.id);
     return `<button class="li" data-act="setSite" data-id="${esc(x.id)}"><span class="grow"><span class="t">${esc(x.name)}</span>${x.area ? `<span class="s" style="display:block">${esc(x.area)}</span>` : ''}</span>${k ? `<span class="newdot">${k > 9 ? '9+' : k}</span>` : ''}${x.id === state.site ? '<span class="chip good">Today</span>' : ''}</button>`; }).join('')}</div></section>`;
   const open = store.get('hsoc-div-open', []) || [];
-  return `<section><div class="sec-h"><h3>${esc(divWord(true, true))}</h3><span class="muted small">${isAdmin() ? 'Every site' : 'Your sites'}</span></div><div class="list">${show.map(g => {
+  return `<section><div class="sec-h"><h3>${esc(divWord(true, true))}</h3><span class="muted small">${isAdmin() || isExec() ? 'Every site' : divsLed().length ? 'Your ' + divWord(divsLed().length > 1) : 'Your sites'}</span></div><div class="list">${show.map(g => {
     const n = g.sites.reduce((t, x) => t + siteNew(x.id), 0); const isOpen = open.includes(g.name);
     return `<button class="li divh" data-act="divToggle" data-v="${esc(g.name)}" aria-expanded="${isOpen}">${divBar(g.none ? '' : g.name)}<span class="grow"><span class="t">${esc(g.name)}</span><span class="s" style="display:block">${g.sites.length} site${g.sites.length === 1 ? '' : 's'}${n ? ' · new activity' : ''}</span></span>${n ? `<span class="newdot" aria-label="${n} new">${n > 9 ? '9+' : n}</span>` : ''}<span class="chev">${ic('chev')}</span></button>${isOpen ? `<div class="divsites">${g.sites.length ? g.sites.map(x => { const k = siteNew(x.id); return `<button class="li" data-act="divSite" data-id="${esc(x.id)}">${divBar(g.none ? '' : g.name)}<span class="grow"><span class="t">${esc(x.name)}</span><span class="s" style="display:block">${esc(x.kind)}${isAdmin() ? '' : ' · ' + esc(LEVEL_NAME[siteRoleOf(x.id)] || 'Team member')}</span></span>${k ? `<span class="newdot" aria-label="${k} new">${k > 9 ? '9+' : k}</span>` : ''}${x.id === state.site ? '<span class="chip good">Open</span>' : ''}</button>`; }).join('') : `<div class="li"><span class="grow muted small">No sites yet</span>${canAddPeople() && !g.none ? `<button class="btn sm" data-act="newSiteIn" data-v="${esc(g.name)}">Create one</button>` : ''}</div>`}</div>` : ''}`;
   }).join('')}</div></section>`;
@@ -2207,7 +2372,7 @@ async function onPhotoFiles(e) {
 /* ================= flows: start / submit ================= */
 function nowLocalInput() { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
 function startFlow(f, tpl) {
-  if (f !== 'incident' && f !== 'photo' && !canLead()) { toast(isSup() ? 'You are a team member on this site. The site manager can make you a supervisor here.' : 'Only supervisors can do this. Sign in with your PIN from the menu.'); return; }
+  if (f !== 'incident' && f !== 'photo' && !canLead() && !(f === 'inspect' && isSheRep())) { toast(isSup() ? 'You are a team member on this site. The site manager can make you a supervisor here.' : 'Only supervisors can do this. Sign in with your PIN from the menu.'); return; }
   if (SUPA && f !== 'incident' && !state.site) { if (f === 'photo') { toast('Photos are saved in a site file. Choose your site first.'); return; } toast('Choose or create a site first.'); state.sheet = { kind: 'site' }; renderSheet(); return; }
   discardArmed = false; state.flow = f;
   if (f === 'inspect') state.draft = { template: null, items: [], photos: [], signature: null, _photos: {} };
@@ -2533,7 +2698,8 @@ function sheetSettings(s) {
       ${item('company', 'Company set-up', `${esc(COMPANY.short || COMPANY.name)} · logo, details, ${flatDivs() ? 'no ' + divWord(true) : divWord(true)}, ${esc((PACK[COMPANY.pack] || {}).name || 'all work types')}, staff list`)}
       ${item('requests', 'Requests waiting', pend ? `${pend} waiting for your approval` : 'Nothing waiting')}
       ${item('sites', 'Sites and notifications', `${Object.keys(SITES).length} site${Object.keys(SITES).length === 1 ? '' : 's'} · ${Object.keys(SITES).filter(k => !siteNotifyOn(k)).length} with notifications off`)}
-      ${item('roles', 'Supervisors and PINs', `${Object.values(ROLES).filter(r => r.role !== 'worker').length} people with supervisor or Safety Manager access`)}
+      ${item('roles', 'Supervisors and PINs', `${Object.values(ROLES).filter(r => r.role !== 'worker').length} people with supervisor, manager, executive or Safety Manager access`)}
+      ${item('links', 'Personal sign-in links', state.keys ? `${state.keys.length} of ${(DATA.staff || []).filter(e => !HIDDEN.has(e.id)).length} staff have a link · ${state.keys.filter(k => k.first).length} opened` : 'Each person’s own link and QR code to the app')}
       ${item('people', 'People added on site', `${ons.length} people · ${aw} certificate${aw === 1 ? '' : 's'} to check`)}
       ${item('appts', 'Appointments', `${APPTS.filter(a => a.status === 'to sign').length} waiting for signature · ${APPTS.filter(a => a.status === 'signed').length} signed`)}
       ${item('hidden', 'Hidden from the company list', `${HIDDEN.size} hidden`)}
@@ -2550,9 +2716,10 @@ function sheetSettings(s) {
     const q = (state.roleQuery || '').trim().toLowerCase();
     const holders = Object.values(ROLES).filter(r => r.role !== 'worker' && WORKER[r.pid]).sort((a, b) => WORKER[a.pid].name.localeCompare(WORKER[b.pid].name));
     const finds = q.length < 2 ? [] : CREW.filter(w => !w.onsite && roleOf(w.id) === 'worker' && w.name.toLowerCase().includes(q)).slice(0, 6);
-    return { title: 'Supervisors and PINs', body: back + `<p class="muted small">Supervisors sign in with a 4-digit PIN that you set and give them. Only you can approve appointments.</p>
-      <div class="list">${holders.map(r => `<div class="li" style="flex-wrap:wrap"><span class="grow"><span class="t">${esc(WORKER[r.pid].name)}</span><span class="s" style="display:block">${r.role === 'admin' ? 'Safety Manager' : 'Supervisor'} · ${r.hasPin ? 'PIN set' : 'No PIN yet'}</span></span>
-        <div class="addrow" style="width:100%"><input id="pin-${r.pid}" inputmode="numeric" maxlength="4" placeholder="New 4-digit PIN" aria-label="New PIN for ${esc(WORKER[r.pid].name)}"><button class="btn sm dark" data-act="setPin" data-id="${r.pid}">Set PIN</button>${r.role === 'supervisor' ? `<button class="btn sm" data-act="makeRole" data-id="${r.pid}" data-v="worker">Remove</button>` : ''}</div>${r.role === 'supervisor' ? `<button class="toggle" data-act="permSet" data-perm="sites" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'sites')}" style="padding:2px 0"><span class="grow small">May create sites, manage site teams and add new people</span><span class="sw ${hasPerm(r.pid, 'sites') ? 'on' : ''}" aria-hidden="true"></span></button><button class="toggle" data-act="permSet" data-perm="notify" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'notify')}" style="padding:2px 0"><span class="grow small">May switch notifications for sites they manage without asking you</span><span class="sw ${hasPerm(r.pid, 'notify') ? 'on' : ''}" aria-hidden="true"></span></button>` : ''}</div>`).join('')}</div>
+    return { title: 'Supervisors and PINs', body: back + `<p class="muted small">Everyone here signs in with their own 4-digit PIN that you set and give them. Only you can approve appointments.</p>
+      <div class="card small stack" style="gap:6px"><span><b>Supervisor</b> · logs DSTIs, inspections and toolbox talks, checks staff and signs people in on the sites where they are supervisor or manager.</span><span><b>Division manager</b> · also sees every site of their ${esc(divWord())}${flatDivs() ? '' : ''}. With “May create sites…” on, they also run those sites’ teams.</span><span><b>Executive</b> · sees every ${esc(divWord())} and site, read-only. For the CEO, MD, owners and shareholders.</span></div>
+      <div class="list">${holders.map(r => `<div class="li" style="flex-wrap:wrap"><span class="grow"><span class="t">${esc(WORKER[r.pid].name)}</span><span class="s" style="display:block">${esc(levelOf(r.pid))}${divsLed(r.pid).length && !hasPerm(r.pid, 'allsites') ? ' · ' + esc(divsLed(r.pid).map(shortDiv).join(', ')) : ''} · ${r.hasPin ? 'PIN set' : 'No PIN yet'}</span></span>
+        <div class="addrow" style="width:100%"><input id="pin-${r.pid}" inputmode="numeric" maxlength="4" placeholder="New 4-digit PIN" aria-label="New PIN for ${esc(WORKER[r.pid].name)}"><button class="btn sm dark" data-act="setPin" data-id="${r.pid}">Set PIN</button>${r.role === 'supervisor' ? `<button class="btn sm" data-act="makeRole" data-id="${r.pid}" data-v="worker">Remove</button>` : ''}</div>${r.role === 'supervisor' ? `<button class="toggle" data-act="permSet" data-perm="sites" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'sites')}" style="padding:2px 0"><span class="grow small">May create sites, manage site teams and add new people</span><span class="sw ${hasPerm(r.pid, 'sites') ? 'on' : ''}" aria-hidden="true"></span></button><button class="toggle" data-act="permSet" data-perm="notify" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'notify')}" style="padding:2px 0"><span class="grow small">May switch notifications for sites they manage without asking you</span><span class="sw ${hasPerm(r.pid, 'notify') ? 'on' : ''}" aria-hidden="true"></span></button><button class="toggle" data-act="permSet" data-perm="allsites" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'allsites')}" style="padding:2px 0"><span class="grow small"><b>Executive</b>: sees every ${esc(divWord())} and site, read-only</span><span class="sw ${hasPerm(r.pid, 'allsites') ? 'on' : ''}" aria-hidden="true"></span></button>${flatDivs() || hasPerm(r.pid, 'allsites') ? '' : `<div class="stack" style="gap:6px;width:100%;padding:4px 0 2px"><span class="small"><b>Division manager</b> of (sees every site there):</span><div class="seg">${DIVISIONS.map(d => `<button class="${hasPerm(r.pid, 'div:' + d) ? 'on' : ''}" data-act="permSet" data-perm="${esc('div:' + d)}" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'div:' + d)}">${esc(shortDiv(d))}</button>`).join('')}</div></div>`}` : ''}</div>`).join('')}</div>
       <div class="field"><label for="roleSearch">Make someone a supervisor</label><input id="roleSearch" type="search" placeholder="Type a name" value="${esc(state.roleQuery || '')}" data-bind="roleQuery" autocomplete="off"></div>
       ${finds.length ? `<div class="list">${finds.map(w => `<div class="li"><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)}</span></span><button class="btn sm" data-act="makeRole" data-id="${w.id}" data-v="supervisor">Make supervisor</button></div>`).join('')}</div>` : ''}` };
   }
@@ -2563,6 +2730,7 @@ function sheetSettings(s) {
       <div class="card" style="background:#fff;display:flex;justify-content:center;min-height:110px;align-items:center">${src ? `<img src="${src}" alt="Your signature" style="max-height:100px;max-width:100%">` : '<span class="muted">No signature yet</span>'}</div>
       <div class="rowbtns"><button class="btn grow" data-act="sigDraw">${ic('pen')}Draw it</button><button class="btn grow" data-act="sigUpload">${ic('camera')}Use a picture</button></div>
       ${errLine(s)}${s.sig ? '<button class="btn hivis block" data-act="sigSave">Save signature</button>' : ''}` }; }
+  if (page === 'links') return sheetLinks(s, back);
   if (page === 'code') return { title: 'Company code', body: back + `<p class="muted">Every phone has to enter the new code once. Give it to staff yourself, never in a group chat.</p><div class="field"><label for="newCode">New code</label><input id="newCode" value="${esc(s.newCode || '')}" autocapitalize="characters" autocomplete="off"></div>${errLine(s)}<button class="btn ${state._codeArmed ? 'bad' : 'dark'}" data-act="changeCode">${state._codeArmed ? 'Tap again to change the code for everyone' : 'Change code'}</button>` };
   if (page === 'company') return sheetCompany(s, back);
   if (page === 'lists') {
@@ -2580,6 +2748,80 @@ function sheetSettings(s) {
       ${errLine(s)}<button class="btn hivis block" data-act="saveLists">Save lists</button>` };
   }
   return { title: 'Settings', body: back };
+}
+/* ---------- personal sign-in links: made here, shown once, sent by the Safety Manager ---------- */
+const keyLink = k => new URL('./?k=' + encodeURIComponent(k), location.href).href;
+const keyShow = k => String(k).replace(/(.{4})/g, '$1 ').trim();
+let keysBusy = false;
+async function loadKeys(force) {
+  if (!SUPA || !isAdmin() || keysBusy || (state.keys && !force)) return;
+  keysBusy = true;
+  try { const k = await rpc('hs_keys', { tok: state.tok }); state.keys = Array.isArray(k) ? k : []; } catch { state.keysErr = true; }
+  keysBusy = false; if (state.sheet && state.sheet.kind === 'settings') renderSheet();
+}
+function keyMail(pid, key) {
+  const w = WORKER[pid] || {}; const first = (w.name || '').split(' ')[0] || 'there'; const co = COMPANY.short || COMPANY.name || 'the company';
+  const body = `Hi ${first},
+
+Here is your own link to H&S on Command Mobile, ${co}'s health and safety app:
+${keyLink(key)}
+
+ON YOUR PHONE
+Open the link on your phone (or scan the QR code you were given).
+- iPhone: open it in Safari, tap Share, then "Add to Home Screen".
+- Android: open it in Chrome, tap the three dots, then "Install app" (or "Add to Home screen").
+
+ON YOUR LAPTOP
+Open the link in Chrome or Edge, then click the install icon at the right of the address bar (or the three dots, then "Install H&S on Command Mobile").
+Keep it where you like: right-click the icon on the taskbar and choose "Pin to taskbar", or keep the shortcut on the desktop.
+
+If the app ever asks for a code, enter your personal code: ${keyShow(key)}
+
+The link signs you in as you, so please do not share it. If you lose your phone, tell the Safety Manager and the link will be stopped and replaced.
+
+${adminName()}`;
+  return 'mailto:?subject=' + encodeURIComponent('Your H&S on Command Mobile link') + '&body=' + encodeURIComponent(body);
+}
+function keysPrint(made) {
+  const co = esc(COMPANY.short || COMPANY.name || '');
+  const cards = Object.entries(made).map(([pid, k]) => { const w = WORKER[pid] || {}; return `<div class="c"><img src="${qrDataUrl(keyLink(k), 4)}" alt=""><div><b>${esc(w.name || pid)}</b><span>${esc(w.no || '')}${w.div ? ' · ' + esc(w.div) : ''}</span><p>Scan with your phone camera, open the link, then add it to your home screen (iPhone: Safari › Share › Add to Home Screen. Android: Chrome › ⋮ › Install app).</p><p>Personal code: <b>${esc(keyShow(k))}</b></p><p class="w">Yours alone. Do not share it.</p></div></div>`; }).join('');
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>H&amp;S on Command Mobile – personal QR codes</title><style>
+    body{font-family:Manrope,Arial,sans-serif;margin:12mm;color:#151a23} h1{font-size:14pt;margin:0 0 8mm} .g{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+    .c{display:flex;gap:4mm;border:1px solid #c9d1d9;border-radius:3mm;padding:4mm;break-inside:avoid;font-size:8.5pt} .c img{width:34mm;height:34mm;flex:none}
+    .c b{font-size:10.5pt;display:block} .c span{color:#5b6673} .c p{margin:2mm 0 0} .w{color:#cf2f24;font-weight:700} @media print{body{margin:8mm}}</style></head>
+    <body><h1>${co} · H&amp;S on Command Mobile · personal QR codes</h1><div class="g">${cards}</div><script>setTimeout(()=>print(),400)<\/script></body></html>`;
+  const win = window.open('', '_blank'); if (!win) { toast('Allow pop-ups for this page to print the QR codes.'); return; }
+  win.document.open(); win.document.write(html); win.document.close();
+}
+function keysCsv(made) {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const rows = [['Name', 'Employee number', 'Division', 'Personal link', 'Personal code']].concat(Object.entries(made).map(([pid, k]) => { const w = WORKER[pid] || {}; return [w.name || pid, w.no || '', w.div || '', keyLink(k), keyShow(k)]; }));
+  const blob = new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'personal-links-' + todayISO() + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function sheetLinks(s, back) {
+  loadKeys();
+  const K = state.keys; const made = s.made || {}; const nMade = Object.keys(made).length;
+  const staff = (DATA.staff || []).filter(e => !HIDDEN.has(e.id)).slice().sort((a, b) => a.n.localeCompare(b.n));
+  const by = Object.fromEntries((K || []).map(k => [k.pid, k])); const without = staff.filter(e => !by[e.id]);
+  const q = (state.keyQuery || '').trim().toLowerCase(); const list = q.length >= 2 ? staff.filter(e => (e.n + ' ' + (e.no || '')).toLowerCase().includes(q)) : staff;
+  const intro = `<p class="muted small">Each person gets their own link and QR code. It opens the app signed in as them: no company code, no picking a name, and nobody can log in someone else’s name. Supervisors, managers and executives still sign in with their PIN on top.</p>
+    <div class="banner info">A link is shown only once, when you make it. Send it, print it or download the list straight away. Lost phone or someone left: stop their link. A new link replaces the old one.</div>`;
+  if (!K) return { title: 'Personal sign-in links', body: back + intro + `<div class="empty">${state.keysErr ? 'Could not load the links. Check your signal and try again.' : 'Loading…'}</div>` };
+  const newBox = nMade ? `<section class="card stack" style="gap:10px"><div class="row"><b class="grow">New links, shown only now (${nMade})</b></div>
+      <div class="rowbtns"><button class="btn sm dark" data-act="keysCsv">${ic('down')}Download list (CSV)</button><button class="btn sm" data-act="keysPrint">${ic('qr')}Print QR codes</button></div>
+      <div class="list">${Object.entries(made).sort((a, b) => (WORKER[a[0]]?.name || '').localeCompare(WORKER[b[0]]?.name || '')).map(([pid, k]) => `<div class="li" style="flex-wrap:wrap"><span class="grow"><span class="t">${esc(WORKER[pid]?.name || pid)}</span><span class="s" style="display:block">${esc(keyShow(k))}</span></span>
+        <span class="rowbtns" style="margin:0"><button class="btn sm" data-act="keyCopy" data-id="${esc(pid)}">Copy link</button><a class="btn sm" href="${esc(keyMail(pid, k))}">Email</a><button class="btn sm" data-act="keyQr" data-id="${esc(pid)}">QR</button></span>
+        ${s.qr === pid ? `<div style="width:100%;display:flex;justify-content:center;padding:8px 0"><img src="${qrDataUrl(keyLink(k), 5)}" alt="QR code for ${esc(WORKER[pid]?.name || '')}" style="background:#fff;padding:8px;border-radius:8px"></div>` : ''}</div>`).join('')}</div></section>` : '';
+  const st = e => { const k = by[e.id]; if (!k) return ['No link', '']; return k.first ? ['Opened ' + fmtWhen(k.last || k.first), 'good'] : ['Link made ' + fmtDate(String(k.made).slice(0, 10)) + ', not opened yet', 'warn']; };
+  return { title: 'Personal sign-in links', body: back + intro + `
+    <div class="kpis"><div class="kpi"><b class="num">${K.length}<span class="muted" style="font-size:1rem"> / ${staff.length}</span></b><span>Staff with a link</span></div><div class="kpi"><b class="num">${K.filter(k => k.first).length}</b><span>Opened their link</span></div></div>
+    ${without.length ? `<button class="btn hivis block" data-act="keysMake" data-id="*">${state._keysArmed === '*' ? 'Tap again to make ' + without.length + ' links' : 'Make links for everyone without one (' + without.length + ')'}</button>` : ''}
+    ${newBox}
+    <div class="field"><label for="keySearch">Find a person</label><input id="keySearch" type="search" placeholder="Type a name" value="${esc(state.keyQuery || '')}" data-bind="keyQuery" autocomplete="off"></div>
+    <div class="list">${list.slice(0, q.length >= 2 ? 40 : 300).map(e => { const [t, c] = st(e); const k = by[e.id];
+      return `<div class="li" style="flex-wrap:wrap"><span class="grow"><span class="t">${esc(e.n)}</span><span class="s" style="display:block">${esc((e.r || []).join(' / ') || e.d || '')}</span></span><span class="chip ${c}">${esc(t)}</span>
+        <span class="rowbtns" style="margin:0;width:100%;justify-content:flex-end">${made[e.id] ? '<span class="muted small">Made just now</span>' : k ? `<button class="btn sm" data-act="keysMake" data-id="${esc(e.id)}" data-renew="1">${state._keysArmed === e.id ? 'Tap again: the old link stops' : 'New link'}</button><button class="btn sm" data-act="keyStop" data-id="${esc(e.id)}">${state._keyStopArmed === e.id ? 'Tap again to stop' : 'Stop link'}</button>` : `<button class="btn sm dark" data-act="keysMake" data-id="${esc(e.id)}">Make link</button>`}</span></div>`; }).join('')}</div>` };
 }
 function listsDraft() {
   return { daily: DAILY.map(x => x.flow === 'inspect' ? 'tpl:' + x.tpl : x.flow), dailyDiv: Object.fromEntries(DIVISIONS.map(d => [d, dailyKeys(d)])), divisions: DIVISIONS.slice(), hazards: HAZARDS.slice(), controls: CONTROLS.slice(), ppe: PPE.slice(), topics: TOPICS.slice(),
@@ -2749,7 +2991,10 @@ const H = {
   inAddItem: el => { const v = ($('#' + el.dataset.input).value || '').trim(); if (!v) return; state.draft.items.push({ q: v, a: null, note: '', photos: [] }); renderMain(true); },
   tab: el => { state.tab = el.dataset.tab === 'office' && !officeOK() ? 'home' : el.dataset.tab; state.sheet = null; renderSheet(); renderNav(); renderMain(); $('#main').scrollTop = 0; if (state.tab === 'office') loadAppUse(); },
   menu: () => { state.sheet = { kind: 'menu' }; renderSheet(); refreshPushStatus(); },
-  tourAgain: () => { state.sheet = null; renderSheet(); setTimeout(() => startTour(true), 250); },
+  tourAgain: () => { const p = tipsPref(); store.set(tipsKey(), { on: true, seen: {} }); state.sheet = null; renderSheet(); setTimeout(() => startTour(true), 250); },
+  tipOk: el => { const p = tipsPref(); p.seen[el.dataset.k] = Date.now(); tipsSet(p); },
+  tipsOff: () => { const p = tipsPref(); p.on = false; tipsSet(p); toast('Tips are off. Switch them on again in the menu.'); },
+  tipsToggle: () => { const p = tipsPref(); p.on = !p.on; store.set(tipsKey(), p); renderSheet(); toast(p.on ? 'Tips are on. Each screen shows its tip the first time.' : 'Tips are off.'); },
   alerts: () => openAlerts(),
   openEvent: el => {
     const e = EVENTS.find(x => String(x.id) === el.dataset.id); if (!e) return;
@@ -2806,9 +3051,39 @@ const H = {
   permSet: async el => {
     const pid = el.dataset.id, perm = el.dataset.perm, g = !hasPerm(pid, perm); const nm = WORKER[pid]?.name || 'They';
     try { await rpc('hs_set_perm', { tok: state.tok, pid, perm, granted: g }); PERMS = g ? PERMS.concat([{ pid, perm }]) : PERMS.filter(p => !(p.pid === pid && p.perm === perm)); renderSheet();
-      toast(perm === 'sites' ? (g ? `${nm} can now create sites and add people` : `${nm} can no longer create sites or add people`) : (g ? `${nm} can now switch notifications for their sites` : `${nm} must ask you first`)); }
+      toast(perm === 'sites' ? (g ? `${nm} can now create sites and add people` : `${nm} can no longer create sites or add people`)
+        : perm === 'allsites' ? (g ? `${nm} now sees every ${divWord()} and site` : `${nm} no longer sees every site`)
+        : perm.startsWith('div:') ? (g ? `${nm} now sees every site of ${shortDiv(perm.slice(4))}` : `${nm} no longer manages ${shortDiv(perm.slice(4))}`)
+        : (g ? `${nm} can now switch notifications for their sites` : `${nm} must ask you first`)); }
     catch (e) { toast(e.status === 401 || e.status === 403 ? 'Sign in with your PIN first.' : 'Could not save. Try again.'); }
   },
+  keysMake: async el => {
+    const id = el.dataset.id, renew = !!el.dataset.renew, s = state.sheet; if (!s || keysBusy) return;
+    if ((id === '*' || renew) && state._keysArmed !== id) { state._keysArmed = id; renderSheet(); setTimeout(() => { if (state._keysArmed === id) { state._keysArmed = ''; if (state.sheet && state.sheet.page === 'links') renderSheet(); } }, 4000); return; }
+    state._keysArmed = '';
+    const by = new Set((state.keys || []).map(k => k.pid));
+    const pids = id === '*' ? (DATA.staff || []).filter(e => !HIDDEN.has(e.id) && !by.has(e.id)).map(e => e.id) : [id];
+    el.disabled = true; el.textContent = 'Making…';
+    try { const out = await rpc('hs_keys_make', { tok: state.tok, pids, renew }); s.made = s.made || {}; (out || []).forEach(x => { s.made[x.pid] = x.key; });
+      toast((out || []).length === 1 ? 'Link made. Send it now: it is shown only once.' : (out || []).length + ' links made. Download or print them now: they are shown only once.');
+      await loadKeys(true); }
+    catch (e) { toast(e.status === 401 || e.status === 403 ? 'Sign in with your PIN first.' : 'Could not make the links. Try again.'); }
+    renderSheet();
+  },
+  keyStop: async el => {
+    const id = el.dataset.id; if (state._keyStopArmed !== id) { state._keyStopArmed = id; renderSheet(); setTimeout(() => { if (state._keyStopArmed === id) { state._keyStopArmed = ''; if (state.sheet && state.sheet.page === 'links') renderSheet(); } }, 4000); return; }
+    state._keyStopArmed = '';
+    try { await rpc('hs_key_stop', { tok: state.tok, pid: id }); toast('Link stopped. ' + (WORKER[id]?.name || 'They') + ' can no longer open the app with it.'); await loadKeys(true); }
+    catch { toast('Could not stop the link. Try again.'); }
+    renderSheet();
+  },
+  keyCopy: async el => { const k = ((state.sheet || {}).made || {})[el.dataset.id]; if (!k) return; try { await navigator.clipboard.writeText(keyLink(k)); toast('Link copied'); } catch { toast(keyLink(k)); } },
+  keyQr: el => { const s = state.sheet; s.qr = s.qr === el.dataset.id ? '' : el.dataset.id; renderSheet(); },
+  keysCsv: () => keysCsv((state.sheet || {}).made || {}),
+  printRec: el => printRec(el.dataset.id),
+  keysPrint: () => keysPrint((state.sheet || {}).made || {}),
+  myLink: () => { state.sheet = { kind: 'mylink' }; renderSheet(); },
+  myLinkCopy: async () => { try { await navigator.clipboard.writeText(keyLink(supaCk)); toast('Link copied. Send it to yourself, never to someone else.'); } catch { toast('Could not copy. Hold the link to copy it.'); } },
   hideDemo: () => { $('#demoBar').hidden = true; store.set('sheq-demo-hidden', true); },
   switchSite: () => { state.sheet = { kind: 'site' }; renderSheet(); },
   pickMe: el => { if (!setMe(el.dataset.id)) return; store.set('hsoc-me', ME.id); state.needSignIn = false; state.meQuery = ''; setTok('', 'worker'); if (SUPA && roleOf(ME.id) !== 'worker') { state.needPin = true; state.pinErr = ''; } const mine = Object.values(SITES).find(x => x.kind === 'Division' && x.members.includes(ME.id)); if (mine && !store.get('sheq-site', '')) state.site = mine.id; render(); toast('Signed in as ' + ME.name); },
@@ -2931,7 +3206,7 @@ document.addEventListener('input', e => {
     if (t.dataset.ljob) { const x = s.ld.jobs[+t.dataset.ljob]; if (t.dataset.f === 'name') x.name = t.value; else x.req = t.value.split(/[,\s]+/).map(v => v.trim().toUpperCase()).filter(Boolean); return; }
   }
   const b = e.target.dataset && e.target.dataset.bind; if (!b) return;
-  if (b === 'siQuery' || b === 'roleQuery' || b === 'teamQuery') { state[b] = e.target.value; clearTimeout(searchT); const id = e.target.id; searchT = setTimeout(() => { if (state.sheet) { state.sheet.focus = id; renderSheet(); state.sheet.focus = null; } }, 150); return; }
+  if (b === 'siQuery' || b === 'roleQuery' || b === 'teamQuery' || b === 'keyQuery') { state[b] = e.target.value; clearTimeout(searchT); const id = e.target.id; searchT = setTimeout(() => { if (state.sheet) { state.sheet.focus = id; renderSheet(); state.sheet.focus = null; } }, 150); return; }
   if (b === 'meQuery') { state.meQuery = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => { const pos = e.target.selectionStart; renderMain(true); const s = $('#meSearch'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch {} } }, 150); return; }
   if (b === 'crewQuery') { state.crewQuery = e.target.value; clearTimeout(searchT); searchT = setTimeout(() => { const pos = e.target.selectionStart; renderMain(true); const s = $('#crewSearch'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch {} } }, 150); return; }
   const d = state.draft; if (!d) return;
@@ -2961,6 +3236,7 @@ if (DATA) initData(DATA);
 render();
 initCaps();
 setTimeout(() => { if (state.mode === 'connecting') setMode('local'); if (DATA) onData(); }, 11000);
+if (navigator.webdriver) window.__t = { get state() { return state; }, get ME() { return ME; }, get SITES() { return SITES; }, render, renderSheet, renderMain, canManage, canLead, loadAppUse, tipsPref, isSheRep, personal, siteRoleOf, get WORKER() { return WORKER; } };   // automated tests only
 window.__hs = { loadFeed: () => loadFeed(), refreshBoot: () => refreshBoot(), people: () => PEOPLE, events: () => EVENTS, members: () => MEMBERS, sites: () => SITE_LIST, loadActivity: () => loadActivity(), pushStatus: () => state.push, open: s => { state.sheet = s; renderSheet(); }, tour: () => startTour(true) };
 })();
 </script>
