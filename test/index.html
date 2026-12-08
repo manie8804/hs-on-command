@@ -609,6 +609,8 @@ const isExec = (pid = ME.id) => !!SUPA && !!pid && hasPerm(pid, 'allsites');
 const divsLed = (pid = ME.id) => PERMS.filter(p => p.pid === pid && String(p.perm).startsWith('div:')).map(p => p.perm.slice(4));
 const seesWide = () => !!SUPA && isSup() && !isAdmin() && (isExec() || divsLed().length > 0);
 const levelOf = pid => roleOf(pid) === 'admin' ? 'Safety Manager' : roleOf(pid) !== 'supervisor' ? 'Staff' : hasPerm(pid, 'allsites') ? 'Executive' : divsLed(pid).length ? 'Division manager' : 'Supervisor';
+// the how-to videos page (hsoncommand.co.za/how/), opened at the video for this person's level
+const howUrl = pid => { const lv = levelOf(pid); const a = lv === 'Staff' ? 'staff' : lv === 'Supervisor' ? 'supervisor' : (lv === 'Executive' || lv === 'Division manager') ? 'manager' : ''; return new URL((/\/(test|demo)\//.test(location.pathname) ? '../' : '') + 'how/' + (a ? '#' + a : ''), location.href).href; };
 // a SHE representative (appointment A04), signed in with their own link, may log workplace inspections on their sites
 const isSheRep = (sid = state.site) => !!SUPA && personal() && state.authRole === 'worker' && !!sid && !!siteRoleOf(sid) && ((WORKER[ME.id] || {}).ap || []).includes('A04');
 // opened with a personal link: the database knows who this is, so there is no changing user on this device
@@ -2411,6 +2413,7 @@ function sheetMenu() {
       ${personal() ? `<button class="li" data-act="myLink"><span class="grow"><b>Use the app on another device</b><span class="s" style="display:block">Your QR code and link, for your laptop or a new phone</span></span></button>` : ''}
       ${!ownerMode && !personal() && (state.mode === 'local' || state.mode === 'supa') ? `<button class="li" data-act="changeUser"><span class="grow"><b>Change user</b><span class="s" style="display:block">Now: ${esc(ME.name)}</span></span></button>` : ''}
       <button class="toggle" data-act="tipsToggle" aria-pressed="${tipsPref().on}"><span class="grow"><b>Tips</b><span class="s muted small" style="display:block">A short note the first time you open each screen or form</span></span><span class="sw ${tipsPref().on ? 'on' : ''}" aria-hidden="true"></span></button>
+      <a class="li" href="${esc(howUrl(ME.id))}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="grow"><b>How-to videos</b><span class="s" style="display:block">Short videos for your level, on the phone and the laptop</span></span></a>
       <button class="li" data-act="tourAgain"><span class="grow"><b>Show the app tour</b><span class="s" style="display:block">The main buttons, one by one${Object.keys(tipsPref().seen).length ? ', and every tip again' : ''}</span></span></button>
       <button class="li" data-act="switchSite"><span class="grow"><b>${SUPA ? 'Switch site' : 'Switch team or project'}</b><span class="s" style="display:block">Now: ${esc(curSite().name)}</span></span></button>
       ${SUPA && roleOf(ME.id) !== 'worker' && !isSup() ? `<button class="li" data-act="pinAgain"><span class="grow"><b>Sign in with your PIN</b><span class="s" style="display:block">For supervisor tools</span></span></button>` : ''}
@@ -3073,6 +3076,10 @@ function keyMail(pid, key) {
 Here is your own link to H&S on Command Mobile, ${co}${/s$/i.test(co) ? '’' : '’s'} health and safety app:
 ${keyLink(key)}
 
+WATCH HOW FIRST
+A short video shows every step, on the phone and on the laptop:
+${howUrl(pid)}
+
 ON YOUR PHONE
 Open the link on your phone (or scan the QR code you were given).
 - iPhone: open it in Safari, tap Share, then "Add to Home Screen".
@@ -3611,7 +3618,7 @@ if (DATA) initData(DATA);
 render();
 initCaps();
 setTimeout(() => { if (state.mode === 'connecting') setMode('local'); if (DATA) onData(); }, 11000);
-if (navigator.webdriver) window.__t = { get state() { return state; }, get ME() { return ME; }, get SITES() { return SITES; }, render, renderSheet, renderMain, canManage, canLead, loadAppUse, tipsPref, isSheRep, personal, siteRoleOf, actsFor, tplFor, get WORKER() { return WORKER; }, get SWP() { return SWP; }, get SWP_DATA() { return SWP_DATA; }, incState, conStatus };   // automated tests only
+if (navigator.webdriver) window.__t = { get state() { return state; }, get ME() { return ME; }, get SITES() { return SITES; }, render, renderSheet, renderMain, canManage, canLead, loadAppUse, tipsPref, isSheRep, personal, siteRoleOf, actsFor, tplFor, get WORKER() { return WORKER; }, get SWP() { return SWP; }, get SWP_DATA() { return SWP_DATA; }, incState, conStatus, howUrl, levelOf, keyMail, get PERMS() { return PERMS; } };   // automated tests only
 window.__hs = { loadFeed: () => loadFeed(), refreshBoot: () => refreshBoot(), people: () => PEOPLE, events: () => EVENTS, members: () => MEMBERS, sites: () => SITE_LIST, loadActivity: () => loadActivity(), pushStatus: () => state.push, open: s => { state.sheet = s; renderSheet(); }, tour: () => startTour(true) };
 })();
 </script>
