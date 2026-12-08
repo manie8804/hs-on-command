@@ -609,6 +609,8 @@ const isExec = (pid = ME.id) => !!SUPA && !!pid && hasPerm(pid, 'allsites');
 const divsLed = (pid = ME.id) => PERMS.filter(p => p.pid === pid && String(p.perm).startsWith('div:')).map(p => p.perm.slice(4));
 const seesWide = () => !!SUPA && isSup() && !isAdmin() && (isExec() || divsLed().length > 0);
 const levelOf = pid => roleOf(pid) === 'admin' ? 'Safety Manager' : roleOf(pid) !== 'supervisor' ? 'Staff' : hasPerm(pid, 'allsites') ? 'Executive' : divsLed(pid).length ? 'Division manager' : 'Supervisor';
+// the how-to videos page (hsoncommand.co.za/how/), opened at the video for this person's level
+const howUrl = pid => { const lv = levelOf(pid); const a = lv === 'Staff' ? 'staff' : lv === 'Supervisor' ? 'supervisor' : (lv === 'Executive' || lv === 'Division manager') ? 'manager' : ''; return new URL((/\/(test|demo)\//.test(location.pathname) ? '../' : '') + 'how/' + (a ? '#' + a : ''), location.href).href; };
 // a SHE representative (appointment A04), signed in with their own link, may log workplace inspections on their sites
 const isSheRep = (sid = state.site) => !!SUPA && personal() && state.authRole === 'worker' && !!sid && !!siteRoleOf(sid) && ((WORKER[ME.id] || {}).ap || []).includes('A04');
 // opened with a personal link: the database knows who this is, so there is no changing user on this device
@@ -1438,7 +1440,11 @@ function startTour(force) {
   box.querySelector('.next').onclick = () => { if (++i >= steps.length) end(); else show(); };
   window.addEventListener('resize', show); show();
 }
+function welcomeKey() { return 'hsoc-welcome-' + (ME && ME.id || ''); }
+function howLevel(pid) { const lv = levelOf(pid); return lv === 'Staff' ? 'staff' : lv === 'Supervisor' ? 'supervisor' : 'manager'; }
 function maybeTour() { if (navigator.webdriver) return;   // not during automated tests
+  // first open: the how-to video for the person's level, before anything else (watch first, then install and use)
+  if (SUPA && DATA && ME && ME.id && ME.id !== 'owner' && !ownerMode && !state.needCode && !state.needSignIn && !state.flow && !state.sheet && !store.get(welcomeKey(), false)) { state.sheet = { kind: 'welcome' }; renderSheet(); return; }
   if (!state._tourArmed && DATA && ME && !state.needCode && !state.needSignIn && !state.needPin && !state.flow && !state.sheet && !store.get(tourKey(), false)) { state._tourArmed = true; setTimeout(() => { state._tourArmed = false; if (state.tab === 'home' && !state.sheet) startTour(false); }, 1200); } }
 function render() { renderOwnerBar(); seenPing(); if (isAdmin() && !state.appUse) loadAppUse(); $('#demoBar').hidden = !DATA || !!state.needCode || store.get('sheq-demo-hidden', false); renderPill(); renderBell(); renderNav(); renderMain(); renderOffice(); renderSheet(); maybeTour(); }
 function viewCode() {
@@ -1994,6 +2000,7 @@ function renderSheet() {
   if (s.kind === 'qrcards') ({ title, body } = sheetQrCards());
   if (s.kind === 'menu') ({ title, body } = sheetMenu());
   if (s.kind === 'mylink') ({ title, body } = sheetMyLink());
+  if (s.kind === 'welcome') ({ title, body } = sheetWelcome());
   if (s.kind === 'mypin') ({ title, body } = { title: 'Change my PIN', body: `<form id="myPinForm" class="stack" style="gap:10px" autocomplete="off">
       <div class="field"><label for="myPinOld">Current PIN</label><input id="myPinOld" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password"></div>
       <div class="field"><label for="myPin1">New PIN</label><input id="myPin1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></div>
@@ -2387,6 +2394,14 @@ function sheetQrCards() {
   const crew = crewAt(state.site);
   return { title: 'Crew QR cards', body: `<p class="muted small">Each worker carries one of these on their card or hard hat. For a demo, show this screen on a laptop and scan a code with the phone.</p><div class="qrgrid">${crew.map(w => `<div class="qrcard"><img src="${qrDataUrl('SHEQ:' + w.id, 4)}" alt="QR code for ${esc(w.name)}"><b>${esc(w.name)}</b><span>${esc(w.no)} · ${esc(w.role)}</span></div>`).join('')}</div>` };
 }
+function sheetWelcome() {
+  const lv = howLevel(ME.id), base = new URL((/\/(test|demo)\//.test(location.pathname) ? '../' : '') + 'how/', location.href).href;
+  const mins = { staff: '2', supervisor: '3', manager: '4' }[lv]; const first = (ME.name || '').split(' ')[0] || '';
+  return { title: 'Welcome' + (first ? ', ' + first : ''), body: `<p>Watch this short video first (about ${mins} minutes). It shows how to put the app on your phone and laptop, and how to use it.</p>
+    <video controls playsinline preload="metadata" poster="${esc(base)}poster-${lv}.jpg" style="width:100%;aspect-ratio:16/9;border-radius:10px;background:#0d1117;margin-top:10px"><source src="${esc(base)}${lv}.mp4" type="video/mp4"></video>
+    <p class="muted small" style="margin-top:8px">You can watch it again any time: menu › How-to videos.</p>
+    <button class="btn hivis block" data-act="welcomeDone" style="margin-top:10px">I've watched it – continue</button>` };
+}
 function sheetMyLink() {
   if (!personal()) return { title: 'Another device', body: '<div class="empty">Open the app with your personal link first.</div>' };
   const link = keyLink(supaCk);
@@ -2411,6 +2426,7 @@ function sheetMenu() {
       ${personal() ? `<button class="li" data-act="myLink"><span class="grow"><b>Use the app on another device</b><span class="s" style="display:block">Your QR code and link, for your laptop or a new phone</span></span></button>` : ''}
       ${!ownerMode && !personal() && (state.mode === 'local' || state.mode === 'supa') ? `<button class="li" data-act="changeUser"><span class="grow"><b>Change user</b><span class="s" style="display:block">Now: ${esc(ME.name)}</span></span></button>` : ''}
       <button class="toggle" data-act="tipsToggle" aria-pressed="${tipsPref().on}"><span class="grow"><b>Tips</b><span class="s muted small" style="display:block">A short note the first time you open each screen or form</span></span><span class="sw ${tipsPref().on ? 'on' : ''}" aria-hidden="true"></span></button>
+      <a class="li" href="${esc(howUrl(ME.id))}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="grow"><b>How-to videos</b><span class="s" style="display:block">Short videos for your level, on the phone and the laptop</span></span></a>
       <button class="li" data-act="tourAgain"><span class="grow"><b>Show the app tour</b><span class="s" style="display:block">The main buttons, one by one${Object.keys(tipsPref().seen).length ? ', and every tip again' : ''}</span></span></button>
       <button class="li" data-act="switchSite"><span class="grow"><b>${SUPA ? 'Switch site' : 'Switch team or project'}</b><span class="s" style="display:block">Now: ${esc(curSite().name)}</span></span></button>
       ${SUPA && roleOf(ME.id) !== 'worker' && !isSup() ? `<button class="li" data-act="pinAgain"><span class="grow"><b>Sign in with your PIN</b><span class="s" style="display:block">For supervisor tools</span></span></button>` : ''}
@@ -3070,7 +3086,13 @@ function keyMail(pid, key) {
   const sup = roleOf(pid) !== 'worker' ? `\nAS ${roleOf(pid) === 'admin' ? 'SAFETY MANAGER' : 'A SUPERVISOR OR MANAGER'}\n${(ROLES[pid] || {}).hasPin ? 'The first time you open the app on a phone or laptop it asks for your 4-digit PIN (the one you already have). You can change it any time: menu › Change my PIN.' : 'The first time you open the app it asks you to choose your own 4-digit PIN. Keep it to yourself.'} Each phone or laptop then remembers you for a year.\n` : '';
   const body = `Hi ${first},
 
-Here is your own link to H&S on Command Mobile, ${co}${/s$/i.test(co) ? '’' : '’s'} health and safety app:
+Welcome to H&S on Command Mobile, ${co}${/s$/i.test(co) ? '’' : '’s'} health and safety app. There are two steps: watch the short video first, then put the app on your phone and laptop.
+
+STEP 1 – WATCH THE VIDEO FIRST (a few minutes)
+${howUrl(pid)}
+
+STEP 2 – THEN PUT THE APP ON YOUR PHONE AND LAPTOP
+This is your own link:
 ${keyLink(key)}
 
 ON YOUR PHONE
@@ -3084,7 +3106,7 @@ Keep it where you like: right-click the icon on the taskbar and choose "Pin to t
 ${sup}
 If the app ever asks for a code, enter your personal code: ${keyShow(key)}
 
-The link signs you in as you, so please do not share it. If you lose your phone, tell the Safety Manager and the link will be stopped and replaced.
+The link signs you in as you, so please do not share it. If you lose your phone, tell the Safety Manager and the link will be stopped and replaced. The videos are always in the app too: menu › How-to videos.
 
 ${adminName()}`;
   return 'mailto:?subject=' + encodeURIComponent('Your H&S on Command Mobile link') + '&body=' + encodeURIComponent(body);
@@ -3412,7 +3434,8 @@ const H = {
   scanTask: el => { state.scanTask = el.dataset.task; renderMain(true); },
   logCheck: el => logCheck(el.dataset.d),
   openRecord: el => { state.sheet = { kind: 'record', id: el.dataset.id }; renderSheet(); },
-  closeSheet: () => { const b = state.sheet && state.sheet.kind === 'sign' && state.sheet.back; state.sheet = b || null; renderSheet(); if (state.flow === 'dsti') renderMain(true); },
+  welcomeDone: () => { store.set(welcomeKey(), true); const v = document.querySelector('#sheetHost video'); if (v) v.pause(); state.sheet = null; renderSheet(); },
+  closeSheet: () => { if (state.sheet && state.sheet.kind === 'welcome') store.set(welcomeKey(), true); const b = state.sheet && state.sheet.kind === 'sign' && state.sheet.back; state.sheet = b || null; renderSheet(); if (state.flow === 'dsti') renderMain(true); },
   closeSheetBg: (el, e) => { if (e.target === el) { state.sheet = null; renderSheet(); } },
   closeFinding: async el => { const r = allRecords().find(x => x.id === el.dataset.id); if (!r) return; const items = (r.items || []).map((it, i) => i === +el.dataset.i ? { ...it, closed: true, closedAt: new Date().toISOString() } : it); await patchRecord(r, { items, openFindings: items.filter(it => it.a === 'fail' && !it.closed).length }); toast('Finding closed out.'); },
   startFlow: el => { if (state.sheet) { state.sheet = null; renderSheet(); } startFlow(el.dataset.flow, el.dataset.tpl); },
@@ -3611,7 +3634,7 @@ if (DATA) initData(DATA);
 render();
 initCaps();
 setTimeout(() => { if (state.mode === 'connecting') setMode('local'); if (DATA) onData(); }, 11000);
-if (navigator.webdriver) window.__t = { get state() { return state; }, get ME() { return ME; }, get SITES() { return SITES; }, render, renderSheet, renderMain, canManage, canLead, loadAppUse, tipsPref, isSheRep, personal, siteRoleOf, actsFor, tplFor, get WORKER() { return WORKER; }, get SWP() { return SWP; }, get SWP_DATA() { return SWP_DATA; }, incState, conStatus };   // automated tests only
+if (navigator.webdriver) window.__t = { get state() { return state; }, get ME() { return ME; }, get SITES() { return SITES; }, render, renderSheet, renderMain, canManage, canLead, loadAppUse, tipsPref, isSheRep, personal, siteRoleOf, actsFor, tplFor, get WORKER() { return WORKER; }, get SWP() { return SWP; }, get SWP_DATA() { return SWP_DATA; }, incState, conStatus, howUrl, levelOf, keyMail, get PERMS() { return PERMS; } };   // automated tests only
 window.__hs = { loadFeed: () => loadFeed(), refreshBoot: () => refreshBoot(), people: () => PEOPLE, events: () => EVENTS, members: () => MEMBERS, sites: () => SITE_LIST, loadActivity: () => loadActivity(), pushStatus: () => state.push, open: s => { state.sheet = s; renderSheet(); }, tour: () => startTour(true) };
 })();
 </script>
