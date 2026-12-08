@@ -1440,7 +1440,11 @@ function startTour(force) {
   box.querySelector('.next').onclick = () => { if (++i >= steps.length) end(); else show(); };
   window.addEventListener('resize', show); show();
 }
+function welcomeKey() { return 'hsoc-welcome-' + (ME && ME.id || ''); }
+function howLevel(pid) { const lv = levelOf(pid); return lv === 'Staff' ? 'staff' : lv === 'Supervisor' ? 'supervisor' : 'manager'; }
 function maybeTour() { if (navigator.webdriver) return;   // not during automated tests
+  // first open: the how-to video for the person's level, before anything else (watch first, then install and use)
+  if (SUPA && DATA && ME && ME.id && !state.needCode && !state.needSignIn && !state.flow && !state.sheet && !store.get(welcomeKey(), false)) { state.sheet = { kind: 'welcome' }; renderSheet(); return; }
   if (!state._tourArmed && DATA && ME && !state.needCode && !state.needSignIn && !state.needPin && !state.flow && !state.sheet && !store.get(tourKey(), false)) { state._tourArmed = true; setTimeout(() => { state._tourArmed = false; if (state.tab === 'home' && !state.sheet) startTour(false); }, 1200); } }
 function render() { renderOwnerBar(); seenPing(); if (isAdmin() && !state.appUse) loadAppUse(); $('#demoBar').hidden = !DATA || !!state.needCode || store.get('sheq-demo-hidden', false); renderPill(); renderBell(); renderNav(); renderMain(); renderOffice(); renderSheet(); maybeTour(); }
 function viewCode() {
@@ -1996,6 +2000,7 @@ function renderSheet() {
   if (s.kind === 'qrcards') ({ title, body } = sheetQrCards());
   if (s.kind === 'menu') ({ title, body } = sheetMenu());
   if (s.kind === 'mylink') ({ title, body } = sheetMyLink());
+  if (s.kind === 'welcome') ({ title, body } = sheetWelcome());
   if (s.kind === 'mypin') ({ title, body } = { title: 'Change my PIN', body: `<form id="myPinForm" class="stack" style="gap:10px" autocomplete="off">
       <div class="field"><label for="myPinOld">Current PIN</label><input id="myPinOld" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password"></div>
       <div class="field"><label for="myPin1">New PIN</label><input id="myPin1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></div>
@@ -2388,6 +2393,14 @@ async function saveDsti(r, patch, msg) {
 function sheetQrCards() {
   const crew = crewAt(state.site);
   return { title: 'Crew QR cards', body: `<p class="muted small">Each worker carries one of these on their card or hard hat. For a demo, show this screen on a laptop and scan a code with the phone.</p><div class="qrgrid">${crew.map(w => `<div class="qrcard"><img src="${qrDataUrl('SHEQ:' + w.id, 4)}" alt="QR code for ${esc(w.name)}"><b>${esc(w.name)}</b><span>${esc(w.no)} · ${esc(w.role)}</span></div>`).join('')}</div>` };
+}
+function sheetWelcome() {
+  const lv = howLevel(ME.id), base = new URL((/\/(test|demo)\//.test(location.pathname) ? '../' : '') + 'how/', location.href).href;
+  const mins = { staff: '2', supervisor: '3', manager: '4' }[lv]; const first = (ME.name || '').split(' ')[0] || '';
+  return { title: 'Welcome' + (first ? ', ' + esc(first) : ''), body: `<p>Watch this short video first (about ${mins} minutes). It shows how to put the app on your phone and laptop, and how to use it.</p>
+    <video controls playsinline preload="metadata" poster="${esc(base)}poster-${lv}.jpg" style="width:100%;aspect-ratio:16/9;border-radius:10px;background:#0d1117;margin-top:10px"><source src="${esc(base)}${lv}.mp4" type="video/mp4"></video>
+    <p class="muted small" style="margin-top:8px">You can watch it again any time: menu › How-to videos.</p>
+    <button class="btn hivis block" data-act="welcomeDone" style="margin-top:10px">I've watched it – continue</button>` };
 }
 function sheetMyLink() {
   if (!personal()) return { title: 'Another device', body: '<div class="empty">Open the app with your personal link first.</div>' };
@@ -3421,7 +3434,8 @@ const H = {
   scanTask: el => { state.scanTask = el.dataset.task; renderMain(true); },
   logCheck: el => logCheck(el.dataset.d),
   openRecord: el => { state.sheet = { kind: 'record', id: el.dataset.id }; renderSheet(); },
-  closeSheet: () => { const b = state.sheet && state.sheet.kind === 'sign' && state.sheet.back; state.sheet = b || null; renderSheet(); if (state.flow === 'dsti') renderMain(true); },
+  welcomeDone: () => { store.set(welcomeKey(), true); const v = document.querySelector('#sheetHost video'); if (v) v.pause(); state.sheet = null; renderSheet(); },
+  closeSheet: () => { if (state.sheet && state.sheet.kind === 'welcome') store.set(welcomeKey(), true); const b = state.sheet && state.sheet.kind === 'sign' && state.sheet.back; state.sheet = b || null; renderSheet(); if (state.flow === 'dsti') renderMain(true); },
   closeSheetBg: (el, e) => { if (e.target === el) { state.sheet = null; renderSheet(); } },
   closeFinding: async el => { const r = allRecords().find(x => x.id === el.dataset.id); if (!r) return; const items = (r.items || []).map((it, i) => i === +el.dataset.i ? { ...it, closed: true, closedAt: new Date().toISOString() } : it); await patchRecord(r, { items, openFindings: items.filter(it => it.a === 'fail' && !it.closed).length }); toast('Finding closed out.'); },
   startFlow: el => { if (state.sheet) { state.sheet = null; renderSheet(); } startFlow(el.dataset.flow, el.dataset.tpl); },
