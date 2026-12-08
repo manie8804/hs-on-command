@@ -1444,7 +1444,7 @@ function welcomeKey() { return 'hsoc-welcome-' + (ME && ME.id || ''); }
 function howLevel(pid) { const lv = levelOf(pid); return lv === 'Staff' ? 'staff' : lv === 'Supervisor' ? 'supervisor' : 'manager'; }
 function maybeTour() { if (navigator.webdriver) return;   // not during automated tests
   // first open: the how-to video for the person's level, before anything else (watch first, then install and use)
-  if (SUPA && DATA && ME && ME.id && !state.needCode && !state.needSignIn && !state.flow && !state.sheet && !store.get(welcomeKey(), false)) { state.sheet = { kind: 'welcome' }; renderSheet(); return; }
+  if (SUPA && DATA && ME && ME.id && ME.id !== 'owner' && !ownerMode && !state.needCode && !state.needSignIn && !state.flow && !state.sheet && !store.get(welcomeKey(), false)) { state.sheet = { kind: 'welcome' }; renderSheet(); return; }
   if (!state._tourArmed && DATA && ME && !state.needCode && !state.needSignIn && !state.needPin && !state.flow && !state.sheet && !store.get(tourKey(), false)) { state._tourArmed = true; setTimeout(() => { state._tourArmed = false; if (state.tab === 'home' && !state.sheet) startTour(false); }, 1200); } }
 function render() { renderOwnerBar(); seenPing(); if (isAdmin() && !state.appUse) loadAppUse(); $('#demoBar').hidden = !DATA || !!state.needCode || store.get('sheq-demo-hidden', false); renderPill(); renderBell(); renderNav(); renderMain(); renderOffice(); renderSheet(); maybeTour(); }
 function viewCode() {
@@ -2397,7 +2397,7 @@ function sheetQrCards() {
 function sheetWelcome() {
   const lv = howLevel(ME.id), base = new URL((/\/(test|demo)\//.test(location.pathname) ? '../' : '') + 'how/', location.href).href;
   const mins = { staff: '2', supervisor: '3', manager: '4' }[lv]; const first = (ME.name || '').split(' ')[0] || '';
-  return { title: 'Welcome' + (first ? ', ' + esc(first) : ''), body: `<p>Watch this short video first (about ${mins} minutes). It shows how to put the app on your phone and laptop, and how to use it.</p>
+  return { title: 'Welcome' + (first ? ', ' + first : ''), body: `<p>Watch this short video first (about ${mins} minutes). It shows how to put the app on your phone and laptop, and how to use it.</p>
     <video controls playsinline preload="metadata" poster="${esc(base)}poster-${lv}.jpg" style="width:100%;aspect-ratio:16/9;border-radius:10px;background:#0d1117;margin-top:10px"><source src="${esc(base)}${lv}.mp4" type="video/mp4"></video>
     <p class="muted small" style="margin-top:8px">You can watch it again any time: menu › How-to videos.</p>
     <button class="btn hivis block" data-act="welcomeDone" style="margin-top:10px">I've watched it – continue</button>` };
