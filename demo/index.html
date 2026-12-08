@@ -3067,7 +3067,7 @@ async function loadKeys(force) {
 }
 function keyMail(pid, key) {
   const w = WORKER[pid] || {}; const first = (w.name || '').split(' ')[0] || 'there'; const co = COMPANY.short || COMPANY.name || 'the company';
-  const sup = roleOf(pid) !== 'worker' ? `\nAS ${roleOf(pid) === 'admin' ? 'SAFETY MANAGER' : 'A SUPERVISOR OR MANAGER'}\nThe first time you open the app it asks you to choose your own 4-digit PIN. Keep it to yourself. Each phone or laptop then remembers you for a year.\n` : '';
+  const sup = roleOf(pid) !== 'worker' ? `\nAS ${roleOf(pid) === 'admin' ? 'SAFETY MANAGER' : 'A SUPERVISOR OR MANAGER'}\n${(ROLES[pid] || {}).hasPin ? 'The first time you open the app on a phone or laptop it asks for your 4-digit PIN (the one you already have). You can change it any time: menu › Change my PIN.' : 'The first time you open the app it asks you to choose your own 4-digit PIN. Keep it to yourself.'} Each phone or laptop then remembers you for a year.\n` : '';
   const body = `Hi ${first},
 
 Here is your own link to H&S on Command Mobile, ${co}${/s$/i.test(co) ? '’' : '’s'} health and safety app:
@@ -3091,7 +3091,7 @@ ${adminName()}`;
 }
 function keysPrint(made) {
   const co = esc(COMPANY.short || COMPANY.name || '');
-  const cards = Object.entries(made).map(([pid, k]) => { const w = WORKER[pid] || {}; return `<div class="c"><img src="${qrDataUrl(keyLink(k), 4)}" alt=""><div><b>${esc(w.name || pid)}</b><span>${esc(w.no || '')}${w.div ? ' · ' + esc(w.div) : ''}</span><p>Scan with your phone camera, open the link, then add it to your home screen (iPhone: Safari › Share › Add to Home Screen. Android: Chrome › ⋮ › Install app).</p><p>Personal code: <b>${esc(keyShow(k))}</b></p><p class="w">Yours alone. Do not share it.</p></div></div>`; }).join('');
+  const cards = Object.entries(made).map(([pid, k]) => { const w = WORKER[pid] || {}; return `<div class="c"><img src="${qrDataUrl(keyLink(k), 4)}" alt=""><div><b>${esc(w.name || pid)}</b><span>${esc([w.no, w.div].filter(Boolean).join(' · '))}</span><p>Scan with your phone camera, open the link, then add it to your home screen (iPhone: Safari › Share › Add to Home Screen. Android: Chrome › ⋮ › Install app).</p><p>Personal code: <b>${esc(keyShow(k))}</b></p><p class="w">Yours alone. Do not share it.</p></div></div>`; }).join('');
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>H&amp;S on Command Mobile – personal QR codes</title><style>
     body{font-family:Manrope,Arial,sans-serif;margin:12mm;color:#151a23} h1{font-size:14pt;margin:0 0 8mm} .g{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
     .c{display:flex;gap:4mm;border:1px solid #c9d1d9;border-radius:3mm;padding:4mm;break-inside:avoid;font-size:8.5pt} .c img{width:34mm;height:34mm;flex:none}
