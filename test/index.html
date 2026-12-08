@@ -3073,12 +3073,14 @@ function keyMail(pid, key) {
   const sup = roleOf(pid) !== 'worker' ? `\nAS ${roleOf(pid) === 'admin' ? 'SAFETY MANAGER' : 'A SUPERVISOR OR MANAGER'}\n${(ROLES[pid] || {}).hasPin ? 'The first time you open the app on a phone or laptop it asks for your 4-digit PIN (the one you already have). You can change it any time: menu › Change my PIN.' : 'The first time you open the app it asks you to choose your own 4-digit PIN. Keep it to yourself.'} Each phone or laptop then remembers you for a year.\n` : '';
   const body = `Hi ${first},
 
-Here is your own link to H&S on Command Mobile, ${co}${/s$/i.test(co) ? '’' : '’s'} health and safety app:
-${keyLink(key)}
+Welcome to H&S on Command Mobile, ${co}${/s$/i.test(co) ? '’' : '’s'} health and safety app. There are two steps: watch the short video first, then put the app on your phone and laptop.
 
-WATCH HOW FIRST
-A short video shows every step, on the phone and on the laptop:
+STEP 1 – WATCH THE VIDEO FIRST (a few minutes)
 ${howUrl(pid)}
+
+STEP 2 – THEN PUT THE APP ON YOUR PHONE AND LAPTOP
+This is your own link:
+${keyLink(key)}
 
 ON YOUR PHONE
 Open the link on your phone (or scan the QR code you were given).
@@ -3091,7 +3093,7 @@ Keep it where you like: right-click the icon on the taskbar and choose "Pin to t
 ${sup}
 If the app ever asks for a code, enter your personal code: ${keyShow(key)}
 
-The link signs you in as you, so please do not share it. If you lose your phone, tell the Safety Manager and the link will be stopped and replaced.
+The link signs you in as you, so please do not share it. If you lose your phone, tell the Safety Manager and the link will be stopped and replaced. The videos are always in the app too: menu › How-to videos.
 
 ${adminName()}`;
   return 'mailto:?subject=' + encodeURIComponent('Your H&S on Command Mobile link') + '&body=' + encodeURIComponent(body);
