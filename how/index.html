@@ -29,14 +29,18 @@ video { width: 100%; aspect-ratio: 16 / 9; display: block; background: #0d1117; 
 .t ul { margin: 0; padding-left: 18px; font-size: 15px; } .t li { margin: 3px 0; }
 .dur { display: inline-block; font-size: 12px; font-weight: 700; border: 1px solid #111; border-radius: 6px; padding: 1px 7px; margin-left: 6px; vertical-align: 3px; }
 .foot { color: var(--mute); font-size: 14px; margin-top: 26px; max-width: 70ch; }
+body.one .v:not(.on) { display: none; }
+body.one .v.on { outline: 0; }
+.others { display: none; margin-top: 18px; font: inherit; font-size: 15px; font-weight: 600; background: none; border: 1px solid #111; border-radius: 10px; padding: 9px 14px; cursor: pointer; color: var(--ink); }
+body.one .others { display: inline-block; }
 @media (max-width: 820px) { .v { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
 <header><img src="../icon-hs-192.png" alt=""><div><b>Harambe Technologies</b><span>H&amp;S on Command Mobile</span></div></header>
 <main>
-  <h1>How to use the app</h1>
-  <p class="lede">Pick the video for your level. Each one shows how to open your personal link, put the app on your laptop and your phone, and use it on site. The people and sites in the videos are made up.</p>
+  <h1 id="ttl">How to use the app</h1>
+  <p class="lede" id="lede">Pick the video for your level. Each one shows how to open your personal link, put the app on your laptop and your phone, and use it on site. The people and sites in the videos are made up.</p>
   <div class="vids">
     <section class="v" id="staff">
       <video controls playsinline preload="none" poster="poster-staff.jpg"><source src="staff.mp4" type="video/mp4"></video>
@@ -54,14 +58,35 @@ video { width: 100%; aspect-ratio: 16 / 9; display: block; background: #0d1117; 
         <ul><li>Your division and every site in it</li><li>The Office view, live from site</li><li>The monthly SHEQ report</li><li>Notifications on your phone</li><li>Checking a worker on site from the QR code on a hard hat or staff card</li></ul></div>
     </section>
   </div>
+  <button class="others" id="others" type="button">Show the videos for the other levels</button>
   <p class="foot">Questions about the app, a lost phone or a new link: ask the Safety Manager. Your link and your PIN are yours alone; don't share them.</p>
 </main>
 <script>
 {
+  // from the email (…/how/#staff, #supervisor or #manager): only that person's video, the others one tap away
   const id = (location.hash || '').slice(1);
-  const el = /^[a-z]+$/.test(id) && document.getElementById(id);
-  if (el) { el.classList.add('on'); el.scrollIntoView({ block: 'start' }); }
-  for (const v of document.querySelectorAll('video')) v.addEventListener('play', () => { for (const o of document.querySelectorAll('video')) if (o !== v) o.pause(); });
+  const el = /^(staff|supervisor|manager)$/.test(id) && document.getElementById(id);
+  const lede0 = document.getElementById('lede').textContent;
+  if (el) {
+    el.classList.add('on'); document.body.classList.add('one');
+    document.getElementById('ttl').textContent = 'Your how-to video';
+    document.getElementById('lede').textContent = 'Watch this first. It shows how to open your personal link, put the app on your phone and laptop, and use it on site. The people and sites in the video are made up.';
+  }
+  document.getElementById('others').addEventListener('click', () => {
+    document.body.classList.remove('one');
+    document.getElementById('ttl').textContent = 'How to use the app';
+    document.getElementById('lede').textContent = lede0;
+    if (el) el.classList.add('on');
+  });
+  for (const v of document.querySelectorAll('video')) {
+    v.addEventListener('play', () => { for (const o of document.querySelectorAll('video')) if (o !== v) o.pause(); });
+    // watched most of it: the app on this phone or laptop then skips its own welcome video
+    let saved = false;
+    v.addEventListener('timeupdate', () => {
+      if (saved || !v.duration || v.currentTime / v.duration < 0.6) return; saved = true;
+      try { localStorage.setItem('hsoc-how-watched', JSON.stringify({ lv: v.closest('section').id, at: Date.now() })); } catch (e) {}
+    });
+  }
 }
 </script>
 </body>
