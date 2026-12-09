@@ -43,6 +43,7 @@ a { color: inherit; }
 .brand img { width: 40px; height: 40px; }
 .brand b { font-size: 17px; font-weight: 800; }
 .top nav a { font-weight: 600; font-size: 15px; text-decoration: none; border-bottom: 2px solid var(--ink); padding-bottom: 1px; }
+.top nav { display: flex; gap: 20px; }
 
 /* hero */
 .hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: clamp(28px, 5vw, 72px); align-items: center; padding-top: clamp(24px, 5vw, 64px); padding-bottom: clamp(48px, 7vw, 96px); }
@@ -59,6 +60,14 @@ h1 { font-size: clamp(42px, 7.2vw, 92px); line-height: 0.98; font-weight: 800; m
 .screen.laptop { border-radius: 18px; }
 figure { margin: 0; }
 figcaption { font-size: 14px; color: var(--steel); margin-top: 12px; }
+
+/* the demo video */
+.watch { padding: 0 0 clamp(56px, 8vw, 104px); }
+.watch .screen { border-radius: 22px; background: var(--ink); }
+.watch video { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--ink); }
+.watch .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 20px; }
+.watch h2 { margin: 0; }
+.watch .head p { margin: 0; color: var(--steel); max-width: 46ch; }
 
 /* what gets logged: a site register */
 .logged { background: var(--concrete); padding: clamp(56px, 8vw, 104px) 0; }
@@ -129,7 +138,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 <body>
 <header class="wrap top">
   <a class="brand" href="#home" aria-label="H&amp;S on Command, top of the page"><img src="hsoc-icon-192.png" alt=""><b class="x">H&amp;S on Command</b></a>
-  <nav><a href="#contact">Get a demo</a></nav>
+  <nav><a href="#video">Watch the video</a><a href="#contact">Get a demo</a></nav>
 </header>
 
 <main id="home">
@@ -143,6 +152,14 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
       </div>
     </div>
     <figure class="screen phone"><img src="front-phone.jpg" width="780" height="1688" alt="The app on a site manager's phone: today's site, four people signed in, and the daily checklist with the DSTI done."></figure>
+  </section>
+
+  <section class="wrap watch" id="video" aria-labelledby="video-h">
+    <div class="head">
+      <h2 class="x" id="video-h">See a day on site</h2>
+      <p>A site manager's morning, a worker's report and the office view, in a demo company with made-up people. About 2 minutes.</p>
+    </div>
+    <figure class="screen"><video controls playsinline preload="none" poster="front-video.jpg"><source src="front-demo.mp4" type="video/mp4">Your browser can't play this video. <a href="front-demo.mp4">Download it</a>.</video></figure>
   </section>
 
   <section class="logged" aria-labelledby="logged-h">
