@@ -1002,6 +1002,13 @@ function keyManifest(k) {   // iPhone, in Safari: the home screen app opens with
     m.start_url = base + '?k=' + k; m.scope = base; m.id = base; (m.icons || []).forEach(i => { i.src = new URL(i.src, base).href; });
     l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' })); }).catch(() => {});
 }
+function demoManifest(t) {   // iPhone, in Safari: "Add to Home Screen" opens the demo with its own link (the home screen app keeps its own storage)
+  if (!iosDevice() || standalone() || !t) return;
+  const l = document.querySelector('link[rel="manifest"]'); if (!l || l.dataset.personal) return; l.dataset.personal = '1';
+  fetch(l.href).then(r => r.json()).then(m => { const base = new URL('./', location.href).href;
+    m.start_url = base + '?d=' + encodeURIComponent(t); m.scope = base; m.id = base; (m.icons || []).forEach(i => { i.src = new URL(i.src, base).href; });
+    l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' })); }).catch(() => {});
+}
 /* ---------- the Demo Company: personal demo links ----------
    The owner makes a link per person (a few days). The link's key works like the company code until it ends; the
    database checks it on every call. Without a link, or once it has ended, the demo shows a short message. */
@@ -1013,10 +1020,13 @@ async function dirCall(fn, args) {
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
 const isDemo = () => !!(CO_CFG && CO_CFG.demo);
+const hsVideos = () => !CO_CFG;   // the how-to videos show Harambe's own app (logo, divisions, narration): only Harambe's app and its TEST copy offer them
 async function demoGate() {
   const q = new URLSearchParams(location.search).get('d');
   if (q) { const t = q.trim().toUpperCase(); if (t !== store.get('hsoc-demo-tok', '')) { store.set('hsoc-boot', null); setTok('', 'worker'); store.set('hsoc-me', ''); }
-    store.set('hsoc-demo-tok', t); try { history.replaceState(null, '', location.pathname); } catch {} }
+    store.set('hsoc-demo-tok', t);
+    if (!iosDevice() || standalone()) { try { history.replaceState(null, '', location.pathname); } catch {} }
+    demoManifest(t); }
   const tok = store.get('hsoc-demo-tok', '');
   if (!tok) { state.demo = 'none'; render(); return false; }
   let st = null; try { st = await dirCall('hs_demo_seen', { tok }); } catch {}
@@ -1444,7 +1454,7 @@ function welcomeKey() { return 'hsoc-welcome-' + (ME && ME.id || ''); }
 function howLevel(pid) { const lv = levelOf(pid); return lv === 'Staff' ? 'staff' : lv === 'Supervisor' ? 'supervisor' : 'manager'; }
 function maybeTour() { if (navigator.webdriver) return;   // not during automated tests
   // first open: the how-to video for the person's level, before anything else (watch first, then install and use)
-  if (SUPA && DATA && ME && ME.id && ME.id !== 'owner' && !ownerMode && !state.needCode && !state.needSignIn && !state.flow && !state.sheet && !store.get(welcomeKey(), false)) { state.sheet = { kind: 'welcome' }; renderSheet(); return; }
+  if (hsVideos() && SUPA && DATA && ME && ME.id && ME.id !== 'owner' && !ownerMode && !state.needCode && !state.needSignIn && !state.flow && !state.sheet && !store.get(welcomeKey(), false)) { state.sheet = { kind: 'welcome' }; renderSheet(); return; }
   if (!state._tourArmed && DATA && ME && !state.needCode && !state.needSignIn && !state.needPin && !state.flow && !state.sheet && !store.get(tourKey(), false)) { state._tourArmed = true; setTimeout(() => { state._tourArmed = false; if (state.tab === 'home' && !state.sheet) startTour(false); }, 1200); } }
 function render() { renderOwnerBar(); seenPing(); if (isAdmin() && !state.appUse) loadAppUse(); $('#demoBar').hidden = !DATA || !!state.needCode || store.get('sheq-demo-hidden', false); renderPill(); renderBell(); renderNav(); renderMain(); renderOffice(); renderSheet(); maybeTour(); }
 function viewCode() {
@@ -2434,7 +2444,7 @@ function sheetMenu() {
       ${personal() ? `<button class="li" data-act="myLink"><span class="grow"><b>Use the app on another device</b><span class="s" style="display:block">Your QR code and link, for your laptop or a new phone</span></span></button>` : ''}
       ${!ownerMode && !personal() && (state.mode === 'local' || state.mode === 'supa') ? `<button class="li" data-act="changeUser"><span class="grow"><b>Change user</b><span class="s" style="display:block">Now: ${esc(ME.name)}</span></span></button>` : ''}
       <button class="toggle" data-act="tipsToggle" aria-pressed="${tipsPref().on}"><span class="grow"><b>Tips</b><span class="s muted small" style="display:block">A short note the first time you open each screen or form</span></span><span class="sw ${tipsPref().on ? 'on' : ''}" aria-hidden="true"></span></button>
-      <a class="li" href="${esc(howUrl(ME.id))}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="grow"><b>How-to videos</b><span class="s" style="display:block">Short videos for your level, on the phone and the laptop</span></span></a>
+      ${hsVideos() ? `<a class="li" href="${esc(howUrl(ME.id))}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="grow"><b>How-to videos</b><span class="s" style="display:block">Short videos for your level, on the phone and the laptop</span></span></a>` : ''}
       <button class="li" data-act="tourAgain"><span class="grow"><b>Show the app tour</b><span class="s" style="display:block">The main buttons, one by one${Object.keys(tipsPref().seen).length ? ', and every tip again' : ''}</span></span></button>
       <button class="li" data-act="switchSite"><span class="grow"><b>${SUPA ? 'Switch site' : 'Switch team or project'}</b><span class="s" style="display:block">Now: ${esc(curSite().name)}</span></span></button>
       ${SUPA && roleOf(ME.id) !== 'worker' && !isSup() ? `<button class="li" data-act="pinAgain"><span class="grow"><b>Sign in with your PIN</b><span class="s" style="display:block">For supervisor tools</span></span></button>` : ''}
@@ -3094,12 +3104,12 @@ function keyMail(pid, key) {
   const sup = roleOf(pid) !== 'worker' ? `\nAS ${roleOf(pid) === 'admin' ? 'SAFETY MANAGER' : 'A SUPERVISOR OR MANAGER'}\n${(ROLES[pid] || {}).hasPin ? 'The first time you open the app on a phone or laptop it asks for your 4-digit PIN (the one you already have). You can change it any time: menu › Change my PIN.' : 'The first time you open the app it asks you to choose your own 4-digit PIN. Keep it to yourself.'} Each phone or laptop then remembers you for a year.\n` : '';
   const body = `Hi ${first},
 
-Welcome to H&S on Command Mobile, ${co}${/s$/i.test(co) ? '’' : '’s'} health and safety app. There are two steps: watch the short video first, then put the app on your phone and laptop.
+Welcome to H&S on Command Mobile, ${co}${/s$/i.test(co) ? '’' : '’s'} health and safety app. ${hsVideos() ? `There are two steps: watch the short video first, then put the app on your phone and laptop.
 
 STEP 1 – WATCH THE VIDEO FIRST (a few minutes)
 ${howUrl(pid)}
 
-STEP 2 – THEN PUT THE APP ON YOUR PHONE AND LAPTOP
+STEP 2 – THEN PUT THE APP ON YOUR PHONE AND LAPTOP` : 'Put it on your phone and your laptop with your own link.'}
 This is your own link:
 ${keyLink(key)}
 
