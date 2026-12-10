@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#15191c"><meta name="robots" content="noindex,nofollow"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="H&amp;S Test"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon-hs.png"><link rel="icon" type="image/png" href="favicon-hs.png"><title>Test Company · H&amp;S on Command Mobile</title><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style><script>try{var t=JSON.parse(localStorage.getItem("hsoc-test:hsoc-theme"));if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script><script src="config.js"></script></head><body><title>H&amp;S on Command Mobile</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XTXz0R9cFXr2/2mG2aFdEPWBVbyRO0Sx4ypvSXvWTss=' 'sha256-afE9pCjZw6FKsQEzCeJsPOSL9tWlgVFVhQzTtXVDGro=' 'sha256-bbY9eSxn+O+UFJh00vTWeX8Y0sFm9eo8kqseZijjx60=' 'sha256-dXyaJAgoP/WLNRxSFGj+RdYEpF7SNUJJ4Ndh+mETouE=' 'sha256-kw2SJIAiQzxXVxH7UGwzG/kXJteir+0pX4RyMhHvilU=' 'sha256-tSBlwfR3rvLN7QGgxiRYgmRghBhTwB8KuLbqIt7g3q0='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://vywlqtgqryikrtwglcnw.supabase.co; media-src 'self' blob:; worker-src 'self'; manifest-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#15191c"><meta name="robots" content="noindex,nofollow"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="H&amp;S Test"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon-hs.png"><link rel="icon" type="image/png" href="favicon-hs.png"><title>Test Company · H&amp;S on Command Mobile</title><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style><script>if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location.replace(location.href)}catch(e){}}try{var t=JSON.parse(localStorage.getItem("hsoc-test:hsoc-theme"));if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script><script src="config.js"></script></head><body><title>H&amp;S on Command Mobile</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap">
@@ -462,6 +462,8 @@ a.btn { text-decoration: none; }
 /* ================= helpers ================= */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// an image address from saved data (signatures, photos, logos): only pictures, never anything that could break out of the attribute
+const imgSrc = v => (typeof v === 'string' && /^(data:image\/|blob:|[\w./-]+$)/.test(v) && !/["'<>\s`\\]/.test(v)) ? v : '';
 const DAY = 86400000;
 const startOf = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 const today0 = startOf(new Date());
@@ -684,7 +686,7 @@ function appUseHTML() {
       <div class="kpi"><b class="num">${week}</b><span>Used it in the last 7 days</span></div>
       <div class="kpi"><b class="num">${push}</b><span>Notifications on</span></div>
     </div>
-    <div class="seg">${[['never', 'Not used yet (' + never.length + ')'], ['used', 'Using it (' + used.length + ')']].map(([k, l]) => `<button class="${view === k ? 'on' : ''}" data-act="auView" data-v="${k}">${esc(l)}</button>`).join('')}</div>
+    <div class="seg">${[['never', 'Not used yet (' + never.length + ')'], ['used', 'Using it (' + used.length + ')']].map(([k, l]) => `<button class="${view === k ? 'on' : ''}" data-act="auView" data-v="${esc(k)}">${esc(l)}</button>`).join('')}</div>
     ${list.length ? `<div class="feed">${list.map(row).join('')}</div>` : `<div class="empty">${view === 'never' ? 'Everyone has used the app.' : 'Nobody yet.'}</div>`}
     <p class="muted small">Counted from the day the app started recording opens (18 Nov 2026); before that only what people logged and PIN sign-ins show. Installed means opened from the app icon at least once. Phone, tablet and laptop are counted separately from 8 Dec 2026.</p>
   </section>`;
@@ -959,7 +961,7 @@ async function rpc(fn, args) {
   if (/^eyJ/.test(SUPA.supabaseKey)) h.Authorization = 'Bearer ' + SUPA.supabaseKey;
   if (sect && sect !== 'public') h['Content-Profile'] = sect;   // the company's own section of the database
   if (ownerMode) { const t = await ownerToken(); if (!t) { ownerEnded(); const e = new Error('owner sign-in ended'); e.status = 401; throw e; } h.Authorization = 'Bearer ' + t; }
-  const r = await fetch(SUPA.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers: h, body: JSON.stringify(Object.assign({ ck: supaCk }, args || {})) });
+  const r = await fetch(SUPA.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers: h, body: JSON.stringify(Object.assign({ ck: ckWire(supaCk) }, args || {})) });
   if (!r.ok) { const e = new Error('rpc ' + fn + ' ' + r.status); e.status = r.status; throw e; }
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
@@ -978,14 +980,21 @@ const OFF_MSG = 'H&S on Command is switched off for your company at the moment. 
    so the person never types a code or picks their name. On an iPhone the key stays in the address bar until the app is added
    to the home screen, because the home screen app keeps its own storage. */
 const KEY_RE = /^HS[A-Z0-9]{22,}$/;
+// device sign-in: this browser's own random id travels with the personal key ("KEY.DEVICE"). A link opens the app on a few
+// devices; a further one waits until the Safety Manager allows it. Only fingerprints of both are kept.
+const DEV = (() => { let d = store.get('hsoc-dev', ''); if (!/^[A-Z0-9]{24}$/.test(d)) { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = new Uint8Array(24); crypto.getRandomValues(b); d = Array.from(b, x => a[x % 32]).join(''); store.set('hsoc-dev', d); } return d; })();
+const ckWire = c => KEY_RE.test(c || '') ? c + '.' + DEV : c;
 const keyClean = v => { let t = String(v || '').trim(); const m = t.match(/[?&#]k=([A-Za-z0-9 -]+)/); if (m) t = m[1]; t = t.replace(/[^A-Za-z0-9]/g, '').toUpperCase(); return KEY_RE.test(t) ? t : ''; };
 const KEY_MSG = { stopped: 'This personal link has been stopped. Ask your Safety Manager for a new one.', unknown: 'That personal link or code does not work. Check that you used the whole link, or ask your Safety Manager for a new one.',
-  off: OFF_MSG, busy: 'Too many tries. Wait a minute and try again.', net: 'Could not reach the server. Check your signal and try again.' };
+  off: OFF_MSG, busy: 'Too many tries. Wait a minute and try again.', net: 'Could not reach the server. Check your signal and try again.',
+  waiting: 'Your link is already in use on the most devices allowed. Your Safety Manager has been asked to allow this one. Tap Try again once they have.',
+  removed: 'This device has been taken off your link. Ask your Safety Manager if you need it back.', update: 'Close the app completely and open it again to update it.' };
 const iosDevice = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 async function keyUse(k) {   // 'ok' once this device is set up for the key's person
-  let st = null; try { st = await dirCall('hs_key_seen', { tok: k }); } catch (e) { st = { status: e && e.status && e.status < 500 ? 'unknown' : 'net' }; }
+  let st = null; try { st = await dirCall('hs_key_seen', { tok: k + '.' + DEV }); } catch (e) { st = { status: e && e.status && e.status < 500 ? 'unknown' : 'net' }; }
   if (!st || st.status !== 'ok') return (st && st.status) || 'unknown';
+  store.set('hsoc-dev-ok', k);
   if (st.pid !== store.get('hsoc-me', '') || store.get('hsoc-ck', '') !== k) { store.set('hsoc-boot', null); setTok('', 'worker'); ME.id = ''; }
   store.set('hsoc-me', st.pid); store.set('hsoc-personal', true); store.set('hsoc-manual-code', false);
   return 'ok';
@@ -1046,7 +1055,7 @@ function demoHTML() {
   return `<div class="signin gut"><div class="stack" style="padding-top:24px"><div class="hero"><img src="icon-hs-192.png" alt="H&amp;S on Command"><h1>${esc(t[0])}</h1><p>${esc(t[1])}</p></div></div></div>`;
 }
 function afterData() {
-  state.needCode = false; state.codeErr = ''; noteKnownRequests();
+  state.needCode = false; state.codeErr = ''; state.codeWait = false; noteKnownRequests();
   if (!ME.id && !setMe(store.get('hsoc-me', ''))) state.needSignIn = true;
   if (SUPA && ME.id && !state.needSignIn && !state.tok && !state._pinAsked && roleOf(ME.id) !== 'worker') { state.needPin = true; state._pinAsked = true; }
   render(); startPolling(); flush(); checkTok(); pushSync(); loadActivity(); maybeOpenAlerts();
@@ -1078,10 +1087,16 @@ async function initSupa() {
   if (kq) {
     const r = await keyUse(kq);
     if (r === 'net' && store.get('hsoc-ck', '') === kq) { /* no signal: carry on with this phone's copy */ }
+    else if (r === 'waiting') { keyWait(kq); return; }
     else if (r !== 'ok') { if (r === 'net') { state.needCode = true; state.codeErr = KEY_MSG.net; render(); } else codeRejected(KEY_MSG[r] || KEY_MSG.unknown); return; }
     else if (store.get('hsoc-ck', '') !== kq || !store.get('hsoc-boot', null)) { submitCode(kq); return; }
   }
   supaCk = store.get('hsoc-ck', '');
+  if (personal() && store.get('hsoc-dev-ok', '') !== supaCk) {   // device sign-in, once per device (phones set up before version 24 too)
+    const r = await keyUse(supaCk);
+    if (r === 'waiting') { keyWait(); return; }
+    if (r !== 'ok' && r !== 'net') { codeRejected(KEY_MSG[r] || KEY_MSG.unknown); return; }
+  }
   if (personal()) keyManifest(supaCk);
   if (!supaCk && TEST && TEST.code && !store.get('hsoc-manual-code', false)) { submitCode(TEST.code); return; }   // the Test Company fills in its own company code
   if (!supaCk && CO_CFG && CO_CFG.code && !store.get('hsoc-manual-code', false)) { submitCode(CO_CFG.code); return; }   // the Demo link fills in the Demo code
@@ -1099,13 +1114,16 @@ async function codeGone() {
   if (ownerMode) { ownerEnded(); return; }
   if (isDemo()) { let st = null; try { st = await dirCall('hs_demo_seen', { tok: store.get('hsoc-demo-tok', '') }); } catch {} if (!st || st.status !== 'ok') { demoEnded(st && st.status); return; } }
   const ck = supaCk; if (!ck || state._codeGone) return; state._codeGone = true;
-  if (KEY_RE.test(ck)) { let st = null; try { st = await dirCall('hs_key_seen', { tok: ck }); } catch {} state._codeGone = false;
+  if (KEY_RE.test(ck)) { let st = null; try { st = await dirCall('hs_key_seen', { tok: ck + '.' + DEV }); } catch {} state._codeGone = false;
     if (st && st.status === 'ok') return;   // still fine: a passing hiccup
+    store.set('hsoc-dev-ok', '');
+    if (st && st.status === 'waiting') { keyWait(); return; }
     store.set('hsoc-personal', false); codeRejected(KEY_MSG[st && st.status] || KEY_MSG.stopped); return; }
   let f; try { f = await dirFind(ck); } catch {} state._codeGone = false;
   if (f && f.active === false) { codeRejected(OFF_MSG); state.codeKeep = ck; render(); return; }
   codeRejected('This phone’s company code is no longer accepted. Enter the new code.');
 }
+function keyWait(k) { if (k) { store.set('hsoc-ck', k); store.set('hsoc-personal', true); } supaCk = ''; state.codeWait = true; state.needCode = true; state.codeErr = KEY_MSG.waiting; render(); }
 function codeRejected(msg) { supaCk = ''; store.set('hsoc-ck', ''); state.codeKeep = ''; store.set('hsoc-boot', null); setTok('', 'worker'); state.needCode = true; state.codeErr = msg; render(); }
 async function submitCode(code) {
   const kk = keyClean(code); const ck = kk || String(code || '').trim().toUpperCase(); if (!ck) return;
@@ -1463,23 +1481,24 @@ function maybeTour() { if (navigator.webdriver) return;   // not during automate
 function render() { renderOwnerBar(); seenPing(); if (isAdmin() && !state.appUse) loadAppUse(); $('#demoBar').hidden = !DATA || !!state.needCode || store.get('sheq-demo-hidden', false); renderPill(); renderBell(); renderNav(); renderMain(); renderOffice(); renderSheet(); maybeTour(); }
 function viewCode() {
   return `<div class="signin gut">
-    <div class="hero"><img src="${sect && sect !== 'public' && sect !== 'hstest' ? logoSrc() : LOGO}" alt="H&amp;S on Command"><h1>H&amp;S on Command Mobile</h1><p>Open the personal link you were sent, or enter your personal code or the company code. You only do this once on this device.</p></div>
+    <div class="hero"><img src="${imgSrc(sect && sect !== 'public' && sect !== 'hstest' ? logoSrc() : LOGO)}" alt="H&amp;S on Command"><h1>H&amp;S on Command Mobile</h1><p>Open the personal link you were sent, or enter your personal code or the company code. You only do this once on this device.</p></div>
     <form id="codeForm" class="stack" style="gap:10px" autocomplete="off">
       <label for="ckInput" class="lab" style="font-weight:700;font-size:.9rem">Personal code or company code</label>
       <input id="ckInput" name="ck" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="HS… or XXX-XXXX-XXXX" value="${esc(state.codeKeep || '')}">
       ${state.codeErr ? `<p class="small" style="color:var(--bad);font-weight:600" role="alert">${esc(state.codeErr)}</p>` : ''}
       <button class="btn dark block" type="submit">Continue</button>
     </form>
+    ${state.codeWait ? '<button class="btn block" data-act="keyRetry">Try again</button>' : ''}
     <p class="muted small">You can also paste your whole personal link here. No link yet? Ask the Safety Manager.</p>
   </div>`;
 }
 const PIN_MSG = { format: 'A PIN is 4 digits.', easy: 'That PIN is too easy to guess. Avoid 1111, 1234 and the like.', wrong: 'Your current PIN is not right. After 5 wrong tries it locks for 15 minutes.',
-  locked: 'Too many wrong tries. Wait 15 minutes, or ask the Safety Manager to clear your PIN.', link: 'Open the app with your own personal link to choose a PIN.', worker: 'You are not set up as a supervisor.', same: 'The two PINs are not the same.' };
+  locked: 'Too many wrong tries. Wait 15 minutes, or ask the Safety Manager to clear your PIN.', blocked: 'Your PIN is blocked after too many wrong tries. Ask the Safety Manager to clear it, then choose a new one on your own link.', link: 'Open the app with your own personal link to choose a PIN.', worker: 'You are not set up as a supervisor.', same: 'The two PINs are not the same.' };
 const levelWord = r => r === 'admin' ? 'the Safety Manager' : ({ Executive: 'an executive', 'Division manager': 'a division manager' })[levelOf(ME.id)] || 'a supervisor';
 function viewPin() {
   const r = roleOf(ME.id);
   if (personal() && ROLES[ME.id] && !ROLES[ME.id].hasPin) return `<div class="signin gut">
-    <div class="hero"><img src="${logoSrc()}" alt="${esc(COMPANY.short)}"><h1>${esc(ME.name)}</h1><p>You are set up as ${levelWord(r)}. Choose your own 4-digit PIN. This phone or laptop then remembers you for a year; you need the PIN again only on a new device.</p></div>
+    <div class="hero"><img src="${imgSrc(logoSrc())}" alt="${esc(COMPANY.short)}"><h1>${esc(ME.name)}</h1><p>You are set up as ${levelWord(r)}. Choose your own 4-digit PIN. This phone or laptop then remembers you for a year; you need the PIN again only on a new device.</p></div>
     <form id="pinNewForm" class="stack" style="gap:10px" autocomplete="off">
       <label for="pinNew1" class="lab" style="font-weight:700;font-size:.9rem">Choose a PIN</label>
       <input id="pinNew1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="••••">
@@ -1492,7 +1511,7 @@ function viewPin() {
     <button class="btn ghost block" data-act="skipPin">Later (worker access for now)</button>
   </div>`;
   return `<div class="signin gut">
-    <div class="hero"><img src="${logoSrc()}" alt="${esc(COMPANY.short)}"><h1>${esc(ME.name)}</h1><p>You are set up as ${levelWord(r)}. Enter your 4-digit PIN to sign in.${personal() ? ' This device then remembers you for a year.' : ''}</p></div>
+    <div class="hero"><img src="${imgSrc(logoSrc())}" alt="${esc(COMPANY.short)}"><h1>${esc(ME.name)}</h1><p>You are set up as ${levelWord(r)}. Enter your 4-digit PIN to sign in.${personal() ? ' This device then remembers you for a year.' : ''}</p></div>
     <form id="pinForm" class="stack" style="gap:10px" autocomplete="off">
       <label for="pinInput" class="lab" style="font-weight:700;font-size:.9rem">PIN</label>
       <input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••">
@@ -1536,33 +1555,33 @@ async function submitPin(pin) {
     const r = await rpc('hs_login', { pid: ME.id, pin: String(pin || '').trim() }); if (r && r.error === 'other') { state.pinErr = 'This app is signed in with another person’s link. Use your own link.'; render(); return; }
     if (r && r.error === 'nopin' && personal()) { if (ROLES[ME.id]) ROLES[ME.id].hasPin = false; state.pinErr = ''; render(); return; }   // cleared: choose a new one
     if (r && r.token) { pinIn(r); return; }
-    state.pinErr = { wrong: 'That PIN is not right. After 5 wrong tries the account locks for 15 minutes.', locked: 'Too many wrong tries. Wait 15 minutes, or ask the Safety Manager to set a new PIN.', nopin: 'Your PIN has not been set yet. Ask the Safety Manager. You can carry on with worker access.', worker: 'You are not set up as a supervisor. Carry on with worker access.' }[r && r.error] || 'Could not sign in. Try again.';
+    state.pinErr = { wrong: 'That PIN is not right. After 5 wrong tries the account locks for 15 minutes.', locked: 'Too many wrong tries. Wait 15 minutes, or ask the Safety Manager to set a new PIN.', blocked: 'Your PIN is blocked after too many wrong tries. Ask the Safety Manager to clear it, then choose a new one on your own link.', nopin: 'Your PIN has not been set yet. Ask the Safety Manager. You can carry on with worker access.', worker: 'You are not set up as a supervisor. Carry on with worker access.' }[r && r.error] || 'Could not sign in. Try again.';
   } catch { state.pinErr = 'Could not reach the server. Check your signal and try again.'; }
   render();
 }
 function viewSignIn() {
-  if (personal()) return `<div class="signin gut"><div class="hero"><img src="${logoSrc()}" alt="${esc(COMPANY.short)}"><h1>You are not on the staff list</h1><p>Your personal link works, but your name is no longer on ${esc(COMPANY.short || COMPANY.name)}’s staff list. Ask the Safety Manager.</p></div></div>`;
+  if (personal()) return `<div class="signin gut"><div class="hero"><img src="${imgSrc(logoSrc())}" alt="${esc(COMPANY.short)}"><h1>You are not on the staff list</h1><p>Your personal link works, but your name is no longer on ${esc(COMPANY.short || COMPANY.name)}’s staff list. Ask the Safety Manager.</p></div></div>`;
   if (isDemo()) {   // demo visitors don't know the made-up names: show everyone to tap, highest level first
     const rank = ['Safety Manager', 'Executive', 'Division manager', 'Supervisor', 'Staff'];
     const ppl = CREW.slice().sort((a, b) => (rank.indexOf(levelOf(a.id)) - rank.indexOf(levelOf(b.id))) || a.name.localeCompare(b.name));
     return `<div class="signin gut">
-    <div class="hero"><img src="${logoSrc()}" alt="${esc(COMPANY.short)}"><h1>Try H&amp;S on Command Mobile</h1><p>This is a demo company: every person, site and record in it is made up. Tap someone to see the app the way they would. You can switch to someone else later in the menu.</p></div>
-    ${ppl.length ? `<div class="list">${ppl.map(w => `<button class="li" data-act="pickMe" data-id="${w.id}"><span class="av">${esc(initials(w.name))}</span><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(levelOf(w.id))} · ${esc(w.role)}</span></span></button>`).join('')}</div>` : '<div class="empty">Loading the demo people…</div>'}
+    <div class="hero"><img src="${imgSrc(logoSrc())}" alt="${esc(COMPANY.short)}"><h1>Try H&amp;S on Command Mobile</h1><p>This is a demo company: every person, site and record in it is made up. Tap someone to see the app the way they would. You can switch to someone else later in the menu.</p></div>
+    ${ppl.length ? `<div class="list">${ppl.map(w => `<button class="li" data-act="pickMe" data-id="${esc(w.id)}"><span class="av">${esc(initials(w.name))}</span><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(levelOf(w.id))} · ${esc(w.role)}</span></span></button>`).join('')}</div>` : '<div class="empty">Loading the demo people…</div>'}
   </div>`;
   }
   const q = (state.meQuery || '').trim().toLowerCase();
   const words = q.split(/\s+/).filter(Boolean);
   const list = q.length < 2 ? [] : CREW.filter(w => { const hay = (w.name + ' ' + w.no).toLowerCase(); const parts = hay.split(/\s+/); return words.every(x => parts.some(pt => pt.startsWith(x))); }).slice(0, 6);
   return `<div class="signin gut">
-    <div class="hero"><img src="${logoSrc()}" alt="${esc(COMPANY.short)}"><h1>H&amp;S on Command Mobile</h1><p>Type your name, then tap it when it comes up. This phone remembers you until you change user in the menu.</p></div>
+    <div class="hero"><img src="${imgSrc(logoSrc())}" alt="${esc(COMPANY.short)}"><h1>H&amp;S on Command Mobile</h1><p>Type your name, then tap it when it comes up. This phone remembers you until you change user in the menu.</p></div>
     <label for="meSearch" class="lab" style="font-weight:700;font-size:.9rem">Your name</label>
     <input id="meSearch" type="search" autocomplete="off" autocapitalize="words" placeholder="Start typing your name or employee number" value="${esc(state.meQuery || '')}" data-bind="meQuery" aria-label="Search your name">
-    ${q.length < 2 ? '' : list.length ? `<div class="list">${list.map(w => `<button class="li" data-act="pickMe" data-id="${w.id}"><span class="av">${esc(initials(w.name))}</span><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)} · <span class="mono">${esc(w.no)}</span></span></span></button>`).join('')}</div>` : `<div class="empty">No ${esc(COMPANY.short || COMPANY.name)} staff member matches that name. Check the spelling, or ask the Safety Manager to add you.</div>`}
+    ${q.length < 2 ? '' : list.length ? `<div class="list">${list.map(w => `<button class="li" data-act="pickMe" data-id="${esc(w.id)}"><span class="av">${esc(initials(w.name))}</span><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)} · <span class="mono">${esc(w.no)}</span></span></span></button>`).join('')}</div>` : `<div class="empty">No ${esc(COMPANY.short || COMPANY.name)} staff member matches that name. Check the spelling, or ask the Safety Manager to add you.</div>`}
   </div>`;
 }
 function onData() { renderPill(); if (!state.flow) renderMain(true); renderOffice(); if (state.sheet && state.sheet.kind === 'record') renderSheet(); }
 function ownerEndedHTML() {
-  return `<div class="signin gut"><div class="stack" style="padding-top:24px"><div class="hero"><img src="${logoSrc()}" alt=""><h1>Owner sign-in needed</h1>
+  return `<div class="signin gut"><div class="stack" style="padding-top:24px"><div class="hero"><img src="${imgSrc(logoSrc())}" alt=""><h1>Owner sign-in needed</h1>
     <p>${state.ownerOffline ? 'No signal. Open the company again once you are connected.' : 'Your owner sign-in has ended, or the 6-digit code is more than a day old. Sign in again on the company page.'}</p></div>
     <button class="btn hivis block" data-act="leaveOwner">Go to the company page</button></div></div>`;
 }
@@ -1668,7 +1687,7 @@ function viewHome() {
     </div>`}
     <section>
       <div class="sec-h"><h3>Needs attention</h3>${att.length > 5 ? `<button class="link" data-act="crewFilter" data-f="bad">See crew</button>` : ''}</div>
-      ${att.length ? `<div class="list">${att.slice(0, 5).map(a => `<button class="attn li" data-act="openWorker" data-id="${a.w.id}">
+      ${att.length ? `<div class="list">${att.slice(0, 5).map(a => `<button class="attn li" data-act="openWorker" data-id="${esc(a.w.id)}">
         <span class="av ${a.st.s === 'due' ? 'warn' : 'bad'}">${esc(initials(a.w.name))}</span>
         <span class="grow"><span class="t">${esc(a.w.name)}</span><span class="s" style="display:block">${esc(COMPS[a.code].name)} · ${esc(a.st.label)}</span></span>${stChip(a.st.s)}</button>`).join('')}</div>` : (SUPA && !crew.length ? `<div class="empty">${isSup() ? 'Nobody is signed in to this site today. Tap Sign people in.' : 'Your supervisor signs the team in to the site each day.'}</div>` : '<div class="empty">Everyone here is in date.</div>')}
     </section>
@@ -1690,8 +1709,8 @@ function viewCrew() {
     <div class="row"><div class="grow"><p class="eyebrow">${esc(curSite().name)}</p><h1>${SUPA ? 'On site today' : 'Crew'}</h1></div><button class="btn sm" data-act="qrCards">${ic('qr')}QR cards</button></div>
     ${SUPA && canLead() && state.site ? `<div class="rowbtns"><button class="btn sm" data-act="signInSheet">${ic('plus')}Sign people in</button>${canAddPeople() ? `<button class="btn sm" data-act="addPersonSheet">${ic('user')}Add new person</button>` : ''}</div>` : ''}
     <input id="crewSearch" type="search" placeholder="Search name, role or employee number" value="${esc(state.crewQuery)}" data-bind="crewQuery" aria-label="Search crew">
-    <div class="seg">${[['all', 'Everyone'], ['bad', 'Not cleared'], ['warn', 'Due soon']].map(([k, l]) => `<button class="${state.crewFilter === k ? 'on' : ''}" data-act="crewFilter" data-f="${k}">${l}</button>`).join('')}</div>
-    ${rows.length ? `<div class="list">${rows.map(({ w, v }) => `<button class="li" data-act="openWorker" data-id="${w.id}">
+    <div class="seg">${[['all', 'Everyone'], ['bad', 'Not cleared'], ['warn', 'Due soon']].map(([k, l]) => `<button class="${state.crewFilter === k ? 'on' : ''}" data-act="crewFilter" data-f="${esc(k)}">${l}</button>`).join('')}</div>
+    ${rows.length ? `<div class="list">${rows.map(({ w, v }) => `<button class="li" data-act="openWorker" data-id="${esc(w.id)}">
       <span class="av ${v.level}">${esc(initials(w.name))}</span>
       <span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)} · <span class="mono">${esc(w.no)}</span></span>${v.level !== 'good' ? `<span class="s" style="display:block;color:var(--${v.level === 'bad' ? 'bad' : 'warn'})">${esc((v.blocks[0] || v.dues[0]) ? COMPS[(v.blocks[0] || v.dues[0]).code].name + ': ' + (v.blocks[0] || v.dues[0]).label : '')}</span>` : ''}</span>
       ${lvlChip(v.level)}</button>`).join('')}</div>` : (SUPA && !crewAt(state.site).length ? `<div class="empty">${state.site ? 'Nobody is signed in to this site today.' : 'No site chosen yet.'}</div>` : '<div class="empty">No one matches that search.</div>')}
@@ -1700,7 +1719,7 @@ function viewCrew() {
 }
 function taskChips(selected, act, includeAuto) {
   const opts = (includeAuto ? [{ id: 'auto', name: 'Their usual task' }] : []).concat(TASKS);
-  return `<div class="seg">${opts.map(t => `<button class="${selected === t.id ? 'on' : ''}" data-act="${act}" data-task="${t.id}">${esc(t.name)}</button>`).join('')}</div>`;
+  return `<div class="seg">${opts.map(t => `<button class="${selected === t.id ? 'on' : ''}" data-act="${esc(act)}" data-task="${esc(t.id)}">${esc(t.name)}</button>`).join('')}</div>`;
 }
 function viewScan() {
   const crew = crewAt(state.site);
@@ -1711,7 +1730,7 @@ function viewScan() {
     <div class="field"><span class="lab">Checking for</span>${taskChips(state.scanTask, 'scanTask', false)}</div>
     <section>
       <div class="sec-h"><h3>No card? Pick from the crew</h3></div>
-      <div class="list">${crew.map(w => `<button class="li" data-act="openWorker" data-id="${w.id}"><span class="av">${esc(initials(w.name))}</span><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)}</span></span><span class="mono muted">${esc(w.no)}</span></button>`).join('')}</div>
+      <div class="list">${crew.map(w => `<button class="li" data-act="openWorker" data-id="${esc(w.id)}"><span class="av">${esc(initials(w.name))}</span><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)}</span></span><span class="mono muted">${esc(w.no)}</span></button>`).join('')}</div>
     </section>
   </div>`;
 }
@@ -1720,8 +1739,8 @@ function viewActivity() {
   const ph = state.actView === 'photos';
   return `<div class="page gut">
     <div><p class="eyebrow">${ph ? 'The site file' : 'Everything logged from site'}</p><h1>${ph ? 'Site photos' : 'Logged'}</h1></div>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><div class="seg">${[['site', curSite().short + ' only'], ['all', 'All sites']].map(([k, l]) => `<button class="${state.actFilter === k ? 'on' : ''}" data-act="actFilter" data-f="${k}">${esc(l)}</button>`).join('')}</div>
-      <div class="seg">${[['all', 'Everything'], ['photos', 'Photos']].map(([k, l]) => `<button class="${(state.actView || 'all') === k ? 'on' : ''}" data-act="actView" data-v="${k}">${esc(l)}</button>`).join('')}</div></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><div class="seg">${[['site', curSite().short + ' only'], ['all', 'All sites']].map(([k, l]) => `<button class="${state.actFilter === k ? 'on' : ''}" data-act="actFilter" data-f="${esc(k)}">${esc(l)}</button>`).join('')}</div>
+      <div class="seg">${[['all', 'Everything'], ['photos', 'Photos']].map(([k, l]) => `<button class="${(state.actView || 'all') === k ? 'on' : ''}" data-act="actView" data-v="${esc(k)}">${esc(l)}</button>`).join('')}</div></div>
     ${ph ? photoFileHTML(recs.filter(r => r.type === 'photo')) : recs.length ? `<div class="list">${recs.map(r => recordRow(r, { flash: true })).join('')}</div>` : `<div class="empty">${state.mode === 'connecting' ? 'Loading records…' : 'Nothing logged yet. Inspections, toolbox talks, incidents and worker checks will show here.'}</div>`}
   </div>`;
 }
@@ -1777,7 +1796,7 @@ function viewOffice() {
 </div>`).join('<div style="height:1px;background:var(--line)"></div>')}
       </section>
       <section class="ocard"><h3>Open findings</h3>
-        ${findings.length || hz.length ? `<div class="feed">${hz.map(r => `<div class="li"><span class="typeic incident">${ic('alert')}</span><span class="grow"><span class="t">Unsafe: ${esc((r.note || '').slice(0, 90))}</span><span class="s" style="display:block">${esc(SITES[r.site]?.short || r.siteName || '')} · ${esc(r.by)} · ${esc(fmtWhen(r.createdAt))}${r.madeSafe ? ' · reported as made safe' : ''}</span></span><button class="btn sm" data-act="openRecord" data-id="${esc(r.id)}">Open</button></div>`).join('')}${findings.map(f => `<div class="li"><span class="typeic incident">${ic('warn')}</span><span class="grow"><span class="t">${esc(f.it.q)}</span><span class="s" style="display:block">${esc(f.r.title)} · ${esc(SITES[f.r.site]?.short || '')} · ${esc(fmtWhen(f.r.createdAt))}${f.it.note ? ' · “' + esc(f.it.note) + '”' : ''}</span></span><button class="btn sm" data-act="closeFinding" data-id="${esc(f.r.id)}" data-i="${f.i}" ${state.canWrite ? '' : 'disabled'}>Close out</button></div>`).join('')}</div>` : '<div class="empty">No open findings.</div>'}
+        ${findings.length || hz.length ? `<div class="feed">${hz.map(r => `<div class="li"><span class="typeic incident">${ic('alert')}</span><span class="grow"><span class="t">Unsafe: ${esc((r.note || '').slice(0, 90))}</span><span class="s" style="display:block">${esc(SITES[r.site]?.short || r.siteName || '')} · ${esc(r.by)} · ${esc(fmtWhen(r.createdAt))}${r.madeSafe ? ' · reported as made safe' : ''}</span></span><button class="btn sm" data-act="openRecord" data-id="${esc(r.id)}">Open</button></div>`).join('')}${findings.map(f => `<div class="li"><span class="typeic incident">${ic('warn')}</span><span class="grow"><span class="t">${esc(f.it.q)}</span><span class="s" style="display:block">${esc(f.r.title)} · ${esc(SITES[f.r.site]?.short || '')} · ${esc(fmtWhen(f.r.createdAt))}${f.it.note ? ' · “' + esc(f.it.note) + '”' : ''}</span></span><button class="btn sm" data-act="closeFinding" data-id="${esc(f.r.id)}" data-i="${esc(f.i)}" ${state.canWrite ? '' : 'disabled'}>Close out</button></div>`).join('')}</div>` : '<div class="empty">No open findings.</div>'}
       </section>
     </div>
     ${SUPA && isAdmin() ? appUseHTML() : ''}
@@ -1796,7 +1815,7 @@ function thumbsHTML(ids, target) {
   return `<div class="thumbs">${ids.map(id => `<img data-photo="${esc(id)}" alt="Site photo">`).join('')}<button class="addph" data-act="addPhoto" data-target="${esc(target)}" aria-label="Add photo">${ic('camera')}</button></div>`;
 }
 function sigHTML(dataUrl, act, label) {
-  return `<button class="sigbox" data-act="${act}">${dataUrl ? `<img src="${dataUrl}" alt="Signature">` : `<span class="row">${ic('pen')}${esc(label)}</span>`}</button>`;
+  return `<button class="sigbox" data-act="${esc(act)}">${dataUrl ? `<img src="${imgSrc(dataUrl)}" alt="Signature">` : `<span class="row">${ic('pen')}${esc(label)}</span>`}</button>`;
 }
 function submitBar(ready, progress, label) {
   return `<div class="submitbar">${progress ? `<p class="progress">${progress}</p>` : ''}<button class="btn hivis block" data-act="submitFlow" ${ready && state.canWrite ? '' : 'disabled'}>${esc(label)}</button>${state.canWrite ? '' : '<p class="progress">Logging is switched off for your access level.</p>'}</div>`;
@@ -1805,7 +1824,7 @@ function viewInspect() {
   const d = state.draft;
   if (!d.template) {
     const div = curSite().division; const today = todayTpls(state.site); const mine = tplFor(div).filter(t => !today.includes(t.id)); const rest = TEMPLATES.filter(t => !today.includes(t.id) && !mine.includes(t));
-    const tile = t => `<button class="tpl" data-act="pickTpl" data-id="${t.id}">${ic('clip')}<span><b>${esc(t.name)}</b><span class="muted small" style="display:block">${t.items.length} checks · ${esc(FREQ[t.freq] || 'When needed')}${t.ref ? ' · ' + esc(t.ref) : ''}</span></span></button>`;
+    const tile = t => `<button class="tpl" data-act="pickTpl" data-id="${esc(t.id)}">${ic('clip')}<span><b>${esc(t.name)}</b><span class="muted small" style="display:block">${t.items.length} checks · ${esc(FREQ[t.freq] || 'When needed')}${t.ref ? ' · ' + esc(t.ref) : ''}</span></span></button>`;
     const group = (title, list) => list.length ? `<div class="sec-h dsstep"><h3>${esc(title)}</h3><span class="muted small num">${list.length}</span></div><div class="tpls">${list.map(tile).join('')}</div>` : '';
     return `${flowbar('New inspection', siteSub())}<div class="page gut"><p class="muted">Pick what you are inspecting.</p>
       ${group('For today’s work', today.map(id => TPL[id]))}${div ? group(div, mine) : ''}
@@ -1815,7 +1834,7 @@ function viewInspect() {
   const ready = answered === d.items.length && d.signature;
   return `${flowbar(t.name + ' inspection', siteSub())}<div class="page gut">
     ${d.items.map((it, i) => `<div class="qitem ${it.a || ''}"><p class="q">${i + 1}. ${esc(it.q)}</p>
-      <div class="pfn">${[['pass', 'Pass'], ['fail', 'Fail'], ['na', 'N/A']].map(([k, l]) => `<button class="${k} ${it.a === k ? 'on' : ''}" data-act="answer" data-i="${i}" data-a="${k}">${l}</button>`).join('')}</div>
+      <div class="pfn">${[['pass', 'Pass'], ['fail', 'Fail'], ['na', 'N/A']].map(([k, l]) => `<button class="${k} ${it.a === k ? 'on' : ''}" data-act="answer" data-i="${esc(i)}" data-a="${esc(k)}">${l}</button>`).join('')}</div>
       ${it.a === 'fail' ? `<textarea placeholder="What is wrong, and what was done about it?" data-bind="item:${i}" aria-label="Finding note">${esc(it.note)}</textarea>${thumbsHTML(it.photos, 'item:' + i)}` : ''}
     </div>`).join('')}
     <div class="field"><span class="lab">Something not on the list?</span>${addRow('inAddNew', 'Add a check for this inspection', 'inAddItem')}</div>
@@ -1834,7 +1853,7 @@ function viewToolbox() {
     ${talk ? `<div class="card stack" style="gap:6px"><p class="eyebrow">Talking points – ${esc(talk.t)}</p><p class="small"><b>Hazards:</b> ${esc(talk.haz.join('; '))}.</p><ol class="small" style="margin-left:18px">${talk.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="small"><b>If something goes wrong:</b> ${esc(talk.em)}</p><button class="btn sm" data-act="tbUse" style="align-self:flex-start">Use these as the key points</button></div>` : ''}
     <div class="field"><span class="lab">Key points covered</span><textarea id="tbNotes" placeholder="For example: keep spoil 1 m back from the edge, use the ladder every time" data-bind="notes">${esc(d.notes)}</textarea></div>
     <div class="field"><div class="row"><span class="lab grow">Attendance · ${signed} of ${crew.length} signed</span></div>
-      <div class="list">${crew.map(w => `<div class="li"><span class="av">${esc(initials(w.name))}</span><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)}</span></span>${d.sigs[w.id] ? `<button data-act="signAttendee" data-id="${w.id}" aria-label="Re-sign"><img class="sigmini" src="${d.sigs[w.id]}" alt="Signature of ${esc(w.name)}"></button>` : `<button class="btn sm" data-act="signAttendee" data-id="${w.id}">${ic('pen')}Sign</button>`}</div>`).join('')}</div></div>
+      <div class="list">${crew.map(w => `<div class="li"><span class="av">${esc(initials(w.name))}</span><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)}</span></span>${d.sigs[w.id] ? `<button data-act="signAttendee" data-id="${esc(w.id)}" aria-label="Re-sign"><img class="sigmini" src="${imgSrc(d.sigs[w.id])}" alt="Signature of ${esc(w.name)}"></button>` : `<button class="btn sm" data-act="signAttendee" data-id="${esc(w.id)}">${ic('pen')}Sign</button>`}</div>`).join('')}</div></div>
     <div class="field"><span class="lab">Presented by ${esc(ME.name)}</span>${sigHTML(d.presenterSig, 'signPresenter', 'Tap to sign')}</div>
     ${submitBar(ready, `${signed} signed${d.presenterSig ? '' : ' · presenter signature needed'}${d.topic.trim() ? '' : ' · pick a topic'}`, 'Submit toolbox talk')}
   </div>`;
@@ -1843,11 +1862,11 @@ function viewIncident() {
   const d = state.draft; const crew = crewAt(state.site); const injury = ['fa', 'mtc', 'lti'].includes(d.incType);
   const ready = d.incType && d.description.trim().length >= 5;
   return `${flowbar('Report incident', siteSub())}<div class="page gut">
-    <div class="field"><span class="lab">What kind of event</span><div class="seg">${INC_TYPES.map(t => `<button class="${d.incType === t.id ? 'on' : ''}" data-act="incType" data-t="${t.id}">${esc(t.name)}</button>`).join('')}</div></div>
+    <div class="field"><span class="lab">What kind of event</span><div class="seg">${INC_TYPES.map(t => `<button class="${d.incType === t.id ? 'on' : ''}" data-act="incType" data-t="${esc(t.id)}">${esc(t.name)}</button>`).join('')}</div></div>
     <div class="field"><label for="incWhen">When</label><input id="incWhen" type="datetime-local" value="${esc(d.when)}" data-bind="when"></div>
     <div class="field"><label for="incWhere">Where on site</label><input id="incWhere" placeholder="For example: north trench, chainage 120 m" value="${esc(d.where)}" data-bind="where"></div>
     <div class="field"><label for="incWhat">What happened</label><textarea id="incWhat" placeholder="Describe what happened in plain words" data-bind="description">${esc(d.description)}</textarea></div>
-    <div class="field"><span class="lab">People involved</span><div class="seg">${crew.map(w => `<button class="${d.people.includes(w.id) ? 'on' : ''}" data-act="incPerson" data-id="${w.id}">${esc(w.name)}</button>`).join('')}</div></div>
+    <div class="field"><span class="lab">People involved</span><div class="seg">${crew.map(w => `<button class="${d.people.includes(w.id) ? 'on' : ''}" data-act="incPerson" data-id="${esc(w.id)}">${esc(w.name)}</button>`).join('')}</div></div>
     ${injury ? `<div class="field"><label for="incInjury">Injury and body part</label><input id="incInjury" placeholder="For example: cut to left hand" value="${esc(d.injury)}" data-bind="injury"></div>` : ''}
     <div class="field"><label for="incAction">Immediate action taken</label><textarea id="incAction" placeholder="For example: area barricaded, work stopped, first aid given" data-bind="action">${esc(d.action)}</textarea></div>
     <div class="field"><span class="lab">Photos</span>${thumbsHTML(d.photos, 'general')}</div>
@@ -1872,7 +1891,7 @@ function viewPhoto() {
   const d = state.draft; const k = PHOTO_KIND[d.kind];
   if (!k) return `${flowbar('Site photo', siteSub())}<div class="page gut">
     <p class="muted small">What is the photo of? It is stamped with the site, date, time and your name, and kept in the site file.</p>
-    <div class="tpls">${PHOTO_KINDS.map(x => `<button class="tpl phk k-${x.id}" data-act="phKind" data-v="${x.id}">${ic(x.ic)}<span><b>${esc(x.name)}</b><span class="muted small" style="display:block">${esc(x.s)}</span></span></button>`).join('')}</div>
+    <div class="tpls">${PHOTO_KINDS.map(x => `<button class="tpl phk k-${x.id}" data-act="phKind" data-v="${esc(x.id)}">${ic(x.ic)}<span><b>${esc(x.name)}</b><span class="muted small" style="display:block">${esc(x.s)}</span></span></button>`).join('')}</div>
   </div>`;
   const target = d.kind === 'document' ? 'scan' : 'general';
   const leads = siteLeadNames(state.site); const told = (leads.length ? leads.slice(0, 3).join(', ') : 'the site supervisor') + ' and ' + adminName();
@@ -1884,15 +1903,15 @@ function viewPhoto() {
   return `${flowbar(k.name, siteSub())}<div class="page gut">
     <div class="li card" style="gap:12px"><span class="typeic ${d.kind === 'unsafe' ? 'incident' : ''}">${ic(k.ic)}</span><span class="grow"><span class="t">${esc(k.name)}</span><span class="s" style="display:block">${esc(k.s)}</span></span><button class="link" data-act="phKind" data-v="">Change</button></div>
     ${d.kind === 'unsafe' ? `<div class="banner">Make it safe only if you can do it without putting yourself at risk. Otherwise stop the work and keep people away. When you send this, ${esc(told)} get a notification.</div>` : ''}
-    ${d.kind === 'progress' ? `<div class="field"><span class="lab">Stage</span><div class="seg">${STAGES.map(([v, n]) => `<button class="${d.stage === v ? 'on' : ''}" data-act="phStage" data-v="${v}">${esc(n)}</button>`).join('')}</div></div>
+    ${d.kind === 'progress' ? `<div class="field"><span class="lab">Stage</span><div class="seg">${STAGES.map(([v, n]) => `<button class="${d.stage === v ? 'on' : ''}" data-act="phStage" data-v="${esc(v)}">${esc(n)}</button>`).join('')}</div></div>
       <div class="field"><label for="phJob">Which job</label><input id="phJob" list="phJobs" placeholder="For example: cameras on the north gate mast" value="${esc(d.job)}" data-bind="job"><datalist id="phJobs">${jobs.map(j => `<option value="${esc(j)}">`).join('')}</datalist>
         <span class="muted small">Use the same job name every time, so the before, during and after photos sit together in the site file.</span></div>` : ''}
     ${d.kind === 'document' ? `<div class="field"><span class="lab">What document</span><div class="seg">${DOC_TYPES.map(t => `<button class="${d.docType === t ? 'on' : ''}" data-act="phDoc" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>` : ''}
     <div class="field"><span class="lab">${esc(lab)}</span>${d.kind === 'document' ? '<span class="muted small">Lay the page flat in good light and fill the screen with it. One photo per page. It is cleaned up to read like a scan.</span>' : ''}
-      ${thumbsHTML(d.photos, target)}<button class="link gallerylink" data-act="galleryPhoto" data-target="${target}">Or choose photos already on the phone</button></div>
+      ${thumbsHTML(d.photos, target)}<button class="link gallerylink" data-act="galleryPhoto" data-target="${esc(target)}">Or choose photos already on the phone</button></div>
     ${d.kind !== 'document' ? `<div class="field"><label for="phWhere">Where on site</label><input id="phWhere" placeholder="For example: north gate, mast 3, chainage 120 m" value="${esc(d.where)}" data-bind="where"></div>` : ''}
     <div class="field"><label for="phNote">${esc(note[0])}</label><textarea id="phNote" placeholder="${esc(note[1])}" data-bind="note">${esc(d.note)}</textarea></div>
-    ${d.kind === 'unsafe' ? `<div class="field"><span class="lab">Did you make it safe?</span><div class="seg">${[['yes', 'Yes, made safe'], ['no', 'No, it still needs action']].map(([v, n]) => `<button class="${d.safe === v ? 'on' : ''}" data-act="phSafe" data-v="${v}">${esc(n)}</button>`).join('')}</div></div>` : ''}
+    ${d.kind === 'unsafe' ? `<div class="field"><span class="lab">Did you make it safe?</span><div class="seg">${[['yes', 'Yes, made safe'], ['no', 'No, it still needs action']].map(([v, n]) => `<button class="${d.safe === v ? 'on' : ''}" data-act="phSafe" data-v="${esc(v)}">${esc(n)}</button>`).join('')}</div></div>` : ''}
     ${submitBar(!photoMissing(d).length, photoProgress(d), d.kind === 'unsafe' ? 'Report unsafe condition' : 'Save to site file')}
   </div>`;
 }
@@ -1948,19 +1967,19 @@ function photoFileHTML(list) {
 }
 
 const withExtra = (list, sel) => list.concat(sel.filter(x => !list.includes(x)));
-const addRow = (id, ph, act) => `<div class="addrow"><input id="${id}" placeholder="${esc(ph)}" aria-label="${esc(ph)}"><button class="btn sm" data-act="${act}" data-input="${id}">Add</button></div>`;
-function pickChips(list, sel, act) { return `<div class="seg">${list.map(x => `<button class="${sel.includes(x) ? 'on' : ''}" data-act="${act}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`; }
+const addRow = (id, ph, act) => `<div class="addrow"><input id="${id}" placeholder="${esc(ph)}" aria-label="${esc(ph)}"><button class="btn sm" data-act="${esc(act)}" data-input="${esc(id)}">Add</button></div>`;
+function pickChips(list, sel, act) { return `<div class="seg">${list.map(x => `<button class="${sel.includes(x) ? 'on' : ''}" data-act="${esc(act)}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`; }
 function viewDsti() {
   const d = state.draft; const o = dstiOpts(d); const team = dstiTeam(d); const miss = dstiMissing(d);
   const mine = siteActs(); const others = Object.keys(SWP).filter(k => !mine.includes(k));
-  const actChip = k => `<button class="${d.acts.includes(k) ? 'on' : ''}" data-act="dsAct" data-v="${k}">${esc(SWP[k].t)}</button>`;
+  const actChip = k => `<button class="${d.acts.includes(k) ? 'on' : ''}" data-act="dsAct" data-v="${esc(k)}">${esc(SWP[k].t)}</button>`;
   const r = d.rl * d.rs; const band = r ? riskBand(r) : null;
   const on = team.filter(t => !t.out); const names = c => on.filter(t => holds(t.w, c)).map(t => t.w.name);
   const fa = names('C09'), ff = names('C13');
   const weather = d.acts.some(k => HEIGHT_ACTS.includes(k)) && d.cond.some(c => ['Strong wind', 'Lightning nearby', 'Rain'].includes(c));
   const step = (n, t) => `<div class="sec-h dsstep"><h3><span class="stepno">${n}</span>${t}</h3></div>`;
-  const tick = (act, onv, title, sub, k) => `<button class="todo solo ${onv ? 'done' : ''}" data-act="${act}" ${k ? `data-k="${k}"` : ''}><span class="box">${ic('check')}</span><span class="grow"><b>${title}</b>${sub ? `<span class="s muted small" style="display:block">${sub}</span>` : ''}</span></button>`;
-  const permitRow = (p, need) => `<div class="li" style="flex-wrap:wrap"><span class="grow"><span class="t">${esc(PERMITS[p])}</span>${need ? '<span class="s" style="display:block">Usually needed for this work</span>' : ''}</span>${d.permitNA[p] ? '<span class="chip">Not needed today</span>' : ''}<div class="addrow" style="width:100%">${d.permitNA[p] ? '' : `<input placeholder="Permit number" value="${esc(d.permits[p] || '')}" data-bind="permit:${p}" aria-label="${esc(PERMITS[p])} number">`}${need ? `<button class="btn sm" data-act="dsPermitNA" data-v="${p}">${d.permitNA[p] ? 'It is needed' : 'Not needed today'}</button>` : ''}</div></div>`;
+  const tick = (act, onv, title, sub, k) => `<button class="todo solo ${onv ? 'done' : ''}" data-act="${esc(act)}" ${k ? `data-k="${esc(k)}"` : ''}><span class="box">${ic('check')}</span><span class="grow"><b>${title}</b>${sub ? `<span class="s muted small" style="display:block">${sub}</span>` : ''}</span></button>`;
+  const permitRow = (p, need) => `<div class="li" style="flex-wrap:wrap"><span class="grow"><span class="t">${esc(PERMITS[p])}</span>${need ? '<span class="s" style="display:block">Usually needed for this work</span>' : ''}</span>${d.permitNA[p] ? '<span class="chip">Not needed today</span>' : ''}<div class="addrow" style="width:100%">${d.permitNA[p] ? '' : `<input placeholder="Permit number" value="${esc(d.permits[p] || '')}" data-bind="permit:${p}" aria-label="${esc(PERMITS[p])} number">`}${need ? `<button class="btn sm" data-act="dsPermitNA" data-v="${esc(p)}">${d.permitNA[p] ? 'It is needed' : 'Not needed today'}</button>` : ''}</div></div>`;
   return `${flowbar('DSTI', siteSub())}<div class="page gut">
     <p class="muted small">Daily Safe Task Instruction: done with the team on site before work starts, and again if the work or conditions change. The supervisor on site issues and signs it. ${esc(adminName())} reviews it from the office and does not sign it.</p>
     ${step(1, 'The work')}
@@ -1987,8 +2006,8 @@ function viewDsti() {
     ${weather ? '<div class="banner">Work at height stops in rain, strong wind or lightning. Wait for it to clear, or rate the risk high.</div>' : ''}
     ${step(7, 'Risk with these controls')}
     <p class="muted small" style="margin-top:-4px">Likelihood × severity, the company risk method (${docPfx}-OHS-04-01).${o.acts.length ? ' Filled in from the safe work procedure; change it if today is different.' : ''}</p>
-    <div class="field"><span class="lab">How likely is someone to be hurt?</span><div class="seg">${[1, 2, 3, 4, 5].map(n => `<button class="${d.rl === n ? 'on' : ''}" data-act="dsRisk" data-k="rl" data-v="${n}">${n} ${L_NAMES[n]}</button>`).join('')}</div></div>
-    <div class="field"><span class="lab">How bad could it be?</span><div class="seg">${[1, 2, 3, 4, 5].map(n => `<button class="${d.rs === n ? 'on' : ''}" data-act="dsRisk" data-k="rs" data-v="${n}">${n} ${S_NAMES[n]}</button>`).join('')}</div></div>
+    <div class="field"><span class="lab">How likely is someone to be hurt?</span><div class="seg">${[1, 2, 3, 4, 5].map(n => `<button class="${d.rl === n ? 'on' : ''}" data-act="dsRisk" data-k="rl" data-v="${esc(n)}">${n} ${L_NAMES[n]}</button>`).join('')}</div></div>
+    <div class="field"><span class="lab">How bad could it be?</span><div class="seg">${[1, 2, 3, 4, 5].map(n => `<button class="${d.rs === n ? 'on' : ''}" data-act="dsRisk" data-k="rs" data-v="${esc(n)}">${n} ${S_NAMES[n]}</button>`).join('')}</div></div>
     ${band ? `<div class="banner ${band.k === 'bad' ? '' : 'info'}"><b>Risk ${r}: ${band.t}.</b> ${band.k === 'bad' ? 'Stop. Work may not start until more controls bring it down.' : band.k === 'warn' ? 'The controls must be in place and checked during the work.' : 'Manage it with the normal procedures.'}</div>` : ''}
     ${step(8, 'If something goes wrong')}
     <dl class="kv"><dt>First aider on site</dt><dd>${fa.length ? esc(fa.join(', ')) : '<span class="chip bad">None signed in</span>'}</dd><dt>Fire fighter on site</dt><dd>${ff.length ? esc(ff.join(', ')) : '<span class="chip warn">None signed in</span>'}</dd></dl>
@@ -2002,8 +2021,8 @@ function viewDsti() {
     ${o.comp.length ? `<div class="list">${o.comp.map(c => { const n = names(c); return `<div class="req"><span class="n">${esc(COMPS[c].name)}</span>${n.length ? '<span class="chip good">' + n.length + ' on the team</span>' : '<span class="chip bad">Nobody on the team</span>'}<span class="d">${esc(n.join(', ') || 'Check who is doing this part of the work')}</span></div>`; }).join('')}</div>` : ''}
     ${team.length ? `<div class="list">${team.map(t => { const lack = t.out ? [] : o.comp.filter(c => !holds(t.w, c));
       return `<div class="li" style="flex-wrap:wrap"><span class="av">${esc(initials(t.w.name))}</span><span class="grow"><span class="t">${esc(t.w.name)}</span><span class="s" style="display:block">${esc(t.w.role)}${t.out ? ' · not on this task' : ''}</span>${lack.length ? `<span class="misschip">${lack.map(c => `<span class="chip bad">No ${esc(shortComp(c))}</span>`).join('')}</span>` : ''}</span>
-        ${t.me ? '<span class="chip">Signs below</span>' : t.out ? '' : t.sig ? `<button data-act="signAttendee" data-id="${t.w.id}" aria-label="Re-sign"><img class="sigmini" src="${t.sig}" alt="Signature of ${esc(t.w.name)}"></button>` : `<button class="btn sm" data-act="signAttendee" data-id="${t.w.id}">${ic('pen')}Sign</button>`}
-        ${t.me ? '' : `<button class="link small" data-act="dsOut" data-id="${t.w.id}" style="width:100%;text-align:left">${t.out ? 'Put back on this task' : 'Not on this task'}</button>`}</div>`; }).join('')}</div>`
+        ${t.me ? '<span class="chip">Signs below</span>' : t.out ? '' : t.sig ? `<button data-act="signAttendee" data-id="${esc(t.w.id)}" aria-label="Re-sign"><img class="sigmini" src="${imgSrc(t.sig)}" alt="Signature of ${esc(t.w.name)}"></button>` : `<button class="btn sm" data-act="signAttendee" data-id="${esc(t.w.id)}">${ic('pen')}Sign</button>`}
+        ${t.me ? '' : `<button class="link small" data-act="dsOut" data-id="${esc(t.w.id)}" style="width:100%;text-align:left">${t.out ? 'Put back on this task' : 'Not on this task'}</button>`}</div>`; }).join('')}</div>`
       : `<div class="banner">Nobody is signed in to this site today. Sign the team in first.</div><button class="btn" data-act="signInSheet">${ic('plus')}Sign people in</button>`}
     ${tick('dsTog', d.competent, 'Everyone on this task is competent and fit for their part of it', 'Missing certificates are shown in red above. Anyone not competent may not do that part of the work.', 'competent')}
     ${step(10, 'Issue')}
@@ -2081,7 +2100,7 @@ function sheetWorker(s) {
     ${certSection(w)}
     ${ppeSection(w)}
     ${adminPersonActions(w)}
-    <section><div class="sec-h"><h3>Card QR code</h3></div><div class="qrbox"><img src="${qrDataUrl('SHEQ:' + w.id)}" alt="QR code for ${esc(w.name)}"><div><b>${esc(w.name)}</b><span class="mono">${esc(w.no)}</span><p style="font-size:.82rem;margin-top:6px;color:#333">Goes on the staff card. For testing, scan this screen with a second phone.</p></div></div></section>` };
+    <section><div class="sec-h"><h3>Card QR code</h3></div><div class="qrbox"><img src="${imgSrc(qrDataUrl('SHEQ:' + w.id))}" alt="QR code for ${esc(w.name)}"><div><b>${esc(w.name)}</b><span class="mono">${esc(w.no)}</span><p style="font-size:.82rem;margin-top:6px;color:#333">Goes on the staff card. For testing, scan this screen with a second phone.</p></div></div></section>` };
 }
 function sheetRecord(s) {
   const r = allRecords().find(x => x.id === s.id);
@@ -2092,19 +2111,19 @@ function sheetRecord(s) {
   if (r.type === 'inspection') {
     body += `<div class="list">${(r.items || []).map((it, i) => `<div class="req"><span class="n">${i + 1}. ${esc(it.q)}</span>${it.a === 'pass' ? '<span class="chip good">Pass</span>' : it.a === 'fail' ? (it.closed ? '<span class="chip">Closed</span>' : '<span class="chip bad">Fail</span>') : '<span class="chip">N/A</span>'}${it.note || (it.photos || []).length ? `<span class="d">${esc(it.note || '')}${it.closed ? ` · closed ${esc(fmtShort(it.closedAt))}` : ''}</span>${(it.photos || []).length ? `<div class="thumbs" style="grid-column:1/-1">${it.photos.map(id => `<img data-photo="${esc(id)}" alt="Finding photo">`).join('')}</div>` : ''}` : ''}</div>`).join('')}</div>`;
     if ((r.photos || []).length) body += `<div class="thumbs lg">${r.photos.map(id => `<img data-photo="${esc(id)}" alt="Site photo">`).join('')}</div>`;
-    if (r.signature) body += `<div class="field"><span class="lab">Signed by ${esc(r.by)}</span><div class="sigbox"><img src="${r.signature}" alt="Signature"></div></div>`;
+    if (r.signature) body += `<div class="field"><span class="lab">Signed by ${esc(r.by)}</span><div class="sigbox"><img src="${imgSrc(r.signature)}" alt="Signature"></div></div>`;
   }
   if (r.type === 'toolbox') {
     if (r.notes) body += `<div class="card"><p class="eyebrow">Key points</p><p style="margin-top:4px">${esc(r.notes)}</p></div>`;
-    body += `<div class="list">${(r.attendees || []).map(a => `<div class="li"><span class="av">${esc(initials(a.name))}</span><span class="grow"><span class="t">${esc(a.name)}</span><span class="s" style="display:block">${esc(a.role || '')}</span></span>${a.sig ? `<img class="sigmini" src="${a.sig}" alt="Signature">` : '<span class="chip good">Signed</span>'}</div>`).join('')}</div>`;
+    body += `<div class="list">${(r.attendees || []).map(a => `<div class="li"><span class="av">${esc(initials(a.name))}</span><span class="grow"><span class="t">${esc(a.name)}</span><span class="s" style="display:block">${esc(a.role || '')}</span></span>${a.sig ? `<img class="sigmini" src="${imgSrc(a.sig)}" alt="Signature">` : '<span class="chip good">Signed</span>'}</div>`).join('')}</div>`;
   }
   if (r.type === 'dsti' && r.v === 2) body += dstiRecordHTML(r);
   else if (r.type === 'dsti') {
     const chips = a => (a || []).map(x => `<span class="chip">${esc(x)}</span>`).join(' ') || '<span class="muted small">None</span>';
     body += `<div class="card"><p class="eyebrow">Task</p><p style="margin-top:4px">${esc(r.task)}</p>${r.location ? `<p class="muted small" style="margin-top:6px">${esc(r.location)}</p>` : ''}${r.permit ? `<p class="muted small" style="margin-top:6px">Permit ${esc(r.permit)}</p>` : ''}</div>
       <div class="card stack" style="gap:10px"><div><p class="eyebrow">Hazards</p><p style="margin-top:6px;line-height:2">${chips(r.hazards)}</p></div><div><p class="eyebrow">Controls</p><p style="margin-top:6px;line-height:2">${chips(r.controls)}</p></div><div><p class="eyebrow">PPE</p><p style="margin-top:6px;line-height:2">${chips(r.ppe)}</p></div></div>
-      <div class="list">${(r.attendees || []).map(a => `<div class="li"><span class="av">${esc(initials(a.name))}</span><span class="grow"><span class="t">${esc(a.name)}</span><span class="s" style="display:block">${esc(a.role || '')}</span></span>${a.sig ? `<img class="sigmini" src="${a.sig}" alt="Signature">` : '<span class="chip good">Signed</span>'}</div>`).join('')}</div>`;
-    if (r.leaderSig) body += `<div class="field"><span class="lab">Issued by ${esc(r.by)}</span><div class="sigbox"><img src="${r.leaderSig}" alt="Signature"></div></div>`;
+      <div class="list">${(r.attendees || []).map(a => `<div class="li"><span class="av">${esc(initials(a.name))}</span><span class="grow"><span class="t">${esc(a.name)}</span><span class="s" style="display:block">${esc(a.role || '')}</span></span>${a.sig ? `<img class="sigmini" src="${imgSrc(a.sig)}" alt="Signature">` : '<span class="chip good">Signed</span>'}</div>`).join('')}</div>`;
+    if (r.leaderSig) body += `<div class="field"><span class="lab">Issued by ${esc(r.by)}</span><div class="sigbox"><img src="${imgSrc(r.leaderSig)}" alt="Signature"></div></div>`;
   }
   if (r.type === 'incident') {
     body += `<dl class="kv"><dt>Type</dt><dd>${esc(INC[r.incType]?.name || '')}</dd><dt>Severity</dt><dd>${esc(r.severity || '')}</dd><dt>When</dt><dd>${esc(r.when ? fmtDate(r.when) + ' ' + fmtTime(r.when) : '')}</dd><dt>Where</dt><dd>${esc(r.where || 'Not given')}</dd>${r.injury ? `<dt>Injury</dt><dd>${esc(r.injury)}</dd>` : ''}<dt>People</dt><dd>${esc((r.people || []).map(id => WORKER[id]?.name || id).join(', ') || 'None named')}</dd></dl>
@@ -2169,11 +2188,11 @@ const invPeople = site => [...new Set([...teamOf(site).map(m => m.pid), ...crewA
 function sheetIncInv(s) {
   const r = allRecords().find(x => x.id === s.id); if (!r) return { title: 'Investigation', body: '<div class="empty">This incident is no longer here.</div>' };
   const d = s.d; const team = invPeople(r.site); const injury = ['mtc', 'lti'].includes(r.incType);
-  const pair = (a, la, b, lb) => `<div class="row" style="gap:8px;align-items:flex-end"><div class="field grow"><label for="ii_${a}">${la}</label><input id="ii_${a}" type="date" data-dbind="${a}" value="${esc(d[a])}"></div><div class="field grow"><label for="ii_${b}">${lb} <span class="muted small">(optional)</span></label><input id="ii_${b}" data-dbind="${b}" value="${esc(d[b])}"></div></div>`;
+  const pair = (a, la, b, lb) => `<div class="row" style="gap:8px;align-items:flex-end"><div class="field grow"><label for="ii_${a}">${la}</label><input id="ii_${a}" type="date" data-dbind="${esc(a)}" value="${esc(d[a])}"></div><div class="field grow"><label for="ii_${b}">${lb} <span class="muted small">(optional)</span></label><input id="ii_${b}" data-dbind="${esc(b)}" value="${esc(d[b])}"></div></div>`;
   return { title: 'Investigate the incident', body: `<p class="muted small">${esc(r.title || '')} · ${esc(SITES[r.site]?.name || r.siteName || '')} · ${esc(fmtDate(r.when || r.createdAt))}</p>
     <div class="card"><p class="small">${esc(r.description || '')}</p></div>
     <div class="field"><label for="iiImm">Immediate cause: what directly caused it</label><textarea id="iiImm" data-dbind="immediate" placeholder="For example: ladder feet slipped on wet tiles">${esc(d.immediate)}</textarea></div>
-    <div class="field"><span class="lab">Root causes: why it could happen (pick all that apply)</span><div class="seg">${ROOTS.map(([k, n]) => `<button class="${d.roots.includes(k) ? 'on' : ''}" data-act="iiRoot" data-k="${k}">${esc(n)}</button>`).join('')}</div></div>
+    <div class="field"><span class="lab">Root causes: why it could happen (pick all that apply)</span><div class="seg">${ROOTS.map(([k, n]) => `<button class="${d.roots.includes(k) ? 'on' : ''}" data-act="iiRoot" data-k="${esc(k)}">${esc(n)}</button>`).join('')}</div></div>
     <div class="field"><label for="iiWhy">Why it happened <span class="muted small">(optional)</span></label><textarea id="iiWhy" data-dbind="rootNote" placeholder="For example: nobody checked the ladder before use; the job was rushed for the client walk-through">${esc(d.rootNote)}</textarea></div>
     <div class="field"><span class="lab">Reportable under section 24 of the OHS Act?</span><p class="muted small" style="margin:0 0 6px">Yes if someone died, became unconscious, lost a limb or part of one, or was hurt or became ill badly enough to be likely to die, be permanently disabled or be off work for 14 days or more; or it was a major incident; or someone was endangered by a dangerous substance spill, an uncontrolled release of something under pressure, machinery breaking so parts flew or fell, or machinery running out of control.</p>
       <div class="seg"><button class="${d.reportable === 'yes' ? 'on' : ''}" data-act="dcSet" data-k="reportable" data-v="yes">Yes, reportable</button><button class="${d.reportable === 'no' ? 'on' : ''}" data-act="dcSet" data-k="reportable" data-v="no">No</button></div></div>
@@ -2184,7 +2203,7 @@ function sheetIncInv(s) {
         <div class="field"><label for="iaW${i}">Action ${i + 1}</label><input id="iaW${i}" data-abind="${i}:what" value="${esc(a.what)}" placeholder="For example: rubber-footed ladders only; feet checked before use"></div>
         <div class="row" style="gap:8px;align-items:flex-end"><div class="field grow"><label for="iaP${i}">Who</label><select id="iaP${i}" data-abind="${i}:whoId"><option value="">Choose</option>${team.map(w => `<option value="${esc(w.id)}" ${a.whoId === w.id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select></div>
           <div class="field"><label for="iaD${i}">Due</label><input id="iaD${i}" type="date" data-abind="${i}:due" value="${esc(a.due)}"></div></div>
-        ${a.done ? `<p class="muted small">Done ${esc(fmtDate(a.doneAt))} by ${esc(a.doneBy)}</p>` : `<button class="link" data-act="iiDel" data-i="${i}" style="align-self:flex-start">Remove this action</button>`}</div>`).join('')}</div>
+        ${a.done ? `<p class="muted small">Done ${esc(fmtDate(a.doneAt))} by ${esc(a.doneBy)}</p>` : `<button class="link" data-act="iiDel" data-i="${esc(i)}" style="align-self:flex-start">Remove this action</button>`}</div>`).join('')}</div>
       <button class="btn" data-act="iiAdd" style="margin-top:8px">${ic('plus')}Add an action</button></section>
     ${d.err ? `<p class="small" style="color:var(--bad);font-weight:600" role="alert">${esc(d.err)}</p>` : ''}
     <button class="btn hivis block" data-act="iiSave">Save investigation</button>` };
@@ -2231,7 +2250,7 @@ function sheetCon(s) {
     <div class="field"><label for="cnCo">Company</label><input id="cnCo" data-dbind="company" value="${esc(d.company)}" placeholder="For example: Volt Electrical (Pty) Ltd" autocomplete="off"></div>
     <div class="field"><label for="cnSc">Scope of work on this site</label><input id="cnSc" data-dbind="scope" value="${esc(d.scope)}" placeholder="For example: LV cabling and DB installation"></div>
     <div class="row" style="gap:8px"><div class="field grow"><label for="cnCt">Contact person</label><input id="cnCt" data-dbind="contact" value="${esc(d.contact)}"></div><div class="field grow"><label for="cnPh">Phone</label><input id="cnPh" type="tel" data-dbind="phone" value="${esc(d.phone)}"></div></div>
-    ${CON_DATES.map(([k, n]) => `<div class="field"><label for="cn_${k}">${esc(n)}</label><input id="cn_${k}" type="date" data-dbind="${k}" value="${esc(d[k])}"></div>`).join('')}
+    ${CON_DATES.map(([k, n]) => `<div class="field"><label for="cn_${k}">${esc(n)}</label><input id="cn_${k}" type="date" data-dbind="${esc(k)}" value="${esc(d[k])}"></div>`).join('')}
     <div class="field"><label for="cnNo">Notes <span class="muted small">(optional)</span></label><textarea id="cnNo" data-dbind="notes" placeholder="For example: safety file approved by the client's SHE officer">${esc(d.notes)}</textarea></div>
     <p class="muted small">${st.miss.length ? 'Not cleared yet until all four are in place.' : 'All four in place: cleared to work.'} Keep scans of the documents: Site photo › Scan a document.</p>
     ${d.err ? `<p class="small" style="color:var(--bad);font-weight:600" role="alert">${esc(d.err)}</p>` : ''}
@@ -2255,7 +2274,7 @@ function sheetPpe(s) {
   return { title: 'Issue PPE: ' + w.name, body: `<p class="muted small">${esc(curSite().name)} · ${esc(fmtDate(new Date()))}. PPE is issued free of charge; nothing may be taken off pay for it (OHS Act section 23).</p>
     <div class="list">${PPE_ITEMS.map((n, i) => { const it = d.items[n]; return `<div class="ppei ${it ? 'on' : ''}"><button class="todo solo ${it ? 'done' : ''}" data-act="ppTog" data-n="${esc(n)}"><span class="box">${ic('check')}</span><span class="grow"><b>${esc(n)}</b></span></button>${it ? `<div class="row" style="gap:8px;padding:2px 4px 10px"><div class="field grow"><label for="ppS${i}">Size</label><input id="ppS${i}" data-ibind="${esc(n)}|size" value="${esc(it.size)}" placeholder="For example: 9, L or 58"></div><div class="field" style="width:92px"><label for="ppQ${i}">How many</label><input id="ppQ${i}" type="number" min="1" max="50" inputmode="numeric" data-ibind="${esc(n)}|qty" value="${esc(String(it.qty))}"></div></div>` : ''}</div>`; }).join('')}</div>
     <div class="field"><label for="ppOther">Anything else <span class="muted small">(optional)</span></label><input id="ppOther" data-dbind="other" value="${esc(d.other)}" placeholder="For example: welding gloves, size L"></div>
-    <div class="field"><span class="lab">Why</span><div class="seg">${Object.entries(PPE_REASON).map(([k, n]) => `<button class="${d.reason === k ? 'on' : ''}" data-act="dcSet" data-k="reason" data-v="${k}">${esc(n)}</button>`).join('')}</div></div>
+    <div class="field"><span class="lab">Why</span><div class="seg">${Object.entries(PPE_REASON).map(([k, n]) => `<button class="${d.reason === k ? 'on' : ''}" data-act="dcSet" data-k="reason" data-v="${esc(k)}">${esc(n)}</button>`).join('')}</div></div>
     <div class="card"><p class="small">I, ${esc(w.name)}, received the PPE above in good order and free of charge, and was shown how to use it and look after it. I will wear it where it is required and report damage or loss to my supervisor.</p></div>
     <div class="field"><span class="lab">${esc(w.name)} signs</span>${sigHTML(d.sig, 'ppSign', 'Tap for ' + w.name.split(' ')[0] + ' to sign')}</div>
     ${d.err ? `<p class="small" style="color:var(--bad);font-weight:600" role="alert">${esc(d.err)}</p>` : ''}
@@ -2266,7 +2285,7 @@ function ppeRecordHTML(r) {
   return `<dl class="kv"><dt>Issued to</dt><dd>${esc(r.workerName || '')}</dd><dt>Why</dt><dd>${esc(PPE_REASON[r.reason] || '')}</dd></dl>
     <div class="list">${(r.items || []).map(i => `<div class="req"><span class="n">${esc(i.n)}</span><span class="chip">${esc(String(+i.qty || 1))} ×</span>${i.size ? `<span class="d">Size ${esc(i.size)}</span>` : ''}</div>`).join('')}</div>
     <div class="card"><p class="small">${esc(r.workerName || '')} received the PPE above in good order and free of charge, was shown how to use it and look after it, and will wear it where it is required (OHS Act section 23: nothing may be taken off pay for it).</p></div>
-    ${r.sig ? `<div class="field"><span class="lab">Signed by ${esc(r.workerName || '')}</span><div class="sigbox"><img src="${r.sig}" alt="Signature"></div></div>` : r._lite ? '<p class="muted small">Loading the signature…</p>' : ''}`;
+    ${r.sig ? `<div class="field"><span class="lab">Signed by ${esc(r.workerName || '')}</span><div class="sigbox"><img src="${imgSrc(r.sig)}" alt="Signature"></div></div>` : r._lite ? '<p class="muted small">Loading the signature…</p>' : ''}`;
 }
 // an older record arrives without its signature (to keep the phone light); open it and the full record is fetched
 async function loadFullRecord(id) {
@@ -2293,7 +2312,7 @@ function reportPickHTML() {
   const n = new Date(); const months = Array.from({ length: 12 }, (_, i) => { const d = new Date(n.getFullYear(), n.getMonth() - i, 1); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; });
   const divs = reportDivs(); const m = state.repMonth || months[0]; const dv = state.repDiv ?? (reportAll() ? '' : divs[0] || '');
   return `<section class="ocard"><h3>Monthly SHEQ report</h3><p class="muted small">Everything logged on site in a month, per ${esc(divWord())}: activity per site, incidents and their follow-up, open items, contractors, PPE and staff competence. Print it or save it as a PDF for management, clients and audits.</p>
-    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px"><div class="field" style="min-width:150px"><label for="repMonth">Month</label><select id="repMonth" data-bind="repMonth">${months.map(k => `<option value="${k}" ${k === m ? 'selected' : ''}>${esc(monthLabel(k))}</option>`).join('')}</select></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px"><div class="field" style="min-width:150px"><label for="repMonth">Month</label><select id="repMonth" data-bind="repMonth">${months.map(k => `<option value="${esc(k)}" ${k === m ? 'selected' : ''}>${esc(monthLabel(k))}</option>`).join('')}</select></div>
       ${flatDivs() ? '' : `<div class="field grow" style="min-width:180px"><label for="repDiv">${esc(divWord(false, true))}</label><select id="repDiv" data-bind="repDiv">${reportAll() ? `<option value="" ${dv ? '' : 'selected'}>All ${esc(divWord(true))}</option>` : ''}${divs.map(x => `<option ${x === dv ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>`}
       <button class="btn dark" data-act="mkReport">${ic('clip')}Make the report</button></div></section>`;
 }
@@ -2349,7 +2368,7 @@ function sheetPrintBody() {
 }
 function printDoc(o) {
   let d = document.getElementById('printDoc'); if (!d) { d = document.createElement('div'); d.id = 'printDoc'; document.body.appendChild(d); }
-  d.innerHTML = `<header class="pd-h"><span class="pd-lg"><img src="${logoSrc()}" alt=""></span><div class="grow"><p class="pd-co">${esc(COMPANY.name || '')}</p><h1>${esc(o.name)}</h1><p class="pd-sub">${esc(o.sub || '')}</p></div><div class="pd-ref">${o.ref.map((x, i) => i ? `<span>${esc(x)}</span>` : `<b>${esc(x)}</b>`).join('')}</div></header>
+  d.innerHTML = `<header class="pd-h"><span class="pd-lg"><img src="${imgSrc(logoSrc())}" alt=""></span><div class="grow"><p class="pd-co">${esc(COMPANY.name || '')}</p><h1>${esc(o.name)}</h1><p class="pd-sub">${esc(o.sub || '')}</p></div><div class="pd-ref">${o.ref.map((x, i) => i ? `<span>${esc(x)}</span>` : `<b>${esc(x)}</b>`).join('')}</div></header>
     <main class="pd-b">${o.html}</main>
     <footer class="pd-f">${o.foot}</footer>`;
   document.body.classList.add('printing');
@@ -2360,7 +2379,7 @@ function printDoc(o) {
 function dstiRecordHTML(r) {
   const chips = a => (a || []).map(x => `<span class="chip">${esc(x)}</span>`).join(' ') || '<span class="muted small">None</span>';
   const band = riskBand(r.risk.r); const em = r.emergency || {};
-  const people = (list, late) => (list || []).map(a => `<div class="li"><span class="av">${esc(initials(a.name))}</span><span class="grow"><span class="t">${esc(a.name)}</span><span class="s" style="display:block">${esc(a.role || '')}${late ? ' · signed on ' + esc(fmtTime(a.at)) + ' by ' + esc(a.by) : ''}</span>${(a.missing || []).length ? `<span class="misschip">${a.missing.map(c => `<span class="chip bad">No ${esc(shortComp(c))}</span>`).join('')}</span>` : ''}</span>${a.sig ? `<img class="sigmini" src="${a.sig}" alt="Signature">` : ''}</div>`).join('');
+  const people = (list, late) => (list || []).map(a => `<div class="li"><span class="av">${esc(initials(a.name))}</span><span class="grow"><span class="t">${esc(a.name)}</span><span class="s" style="display:block">${esc(a.role || '')}${late ? ' · signed on ' + esc(fmtTime(a.at)) + ' by ' + esc(a.by) : ''}</span>${(a.missing || []).length ? `<span class="misschip">${a.missing.map(c => `<span class="chip bad">No ${esc(shortComp(c))}</span>`).join('')}</span>` : ''}</span>${a.sig ? `<img class="sigmini" src="${imgSrc(a.sig)}" alt="Signature">` : ''}</div>`).join('');
   const c = r.closeout; const lead = canLead(r.site) && !r.pending;
   let h = `<div class="card"><p class="eyebrow">Task</p><p style="margin-top:4px">${esc(r.task)}</p>${(r.activityNames || []).length ? `<p class="muted small" style="margin-top:6px">${esc(r.activityNames.join(' · '))}</p>` : ''}${r.location ? `<p class="muted small" style="margin-top:4px">${esc(r.location)}</p>` : ''}${r.raRef ? `<p class="muted small" style="margin-top:4px">Risk assessment ${esc(r.raRef)}</p>` : ''}</div>
     <div class="banner ${band.k === 'bad' ? '' : 'info'}"><b>Risk ${r.risk.r}: ${band.t}</b> · likelihood ${r.risk.l} ${esc(L_NAMES[r.risk.l])}, severity ${r.risk.s} ${esc(S_NAMES[r.risk.s])}</div>
@@ -2373,10 +2392,10 @@ function dstiRecordHTML(r) {
       .map(([k, v]) => `<div><p class="eyebrow">${esc(k)}</p><p style="margin-top:2px">${esc(v)}</p></div>`).join('')}</div>
     <section><div class="sec-h"><h3>Signed on</h3><span class="muted small num">${(r.attendees || []).length + (r.late || []).length}</span></div><div class="list">${people(r.attendees)}${people(r.late, true)}</div>
       ${(r.notOnTask || []).length ? `<p class="muted small" style="margin-top:6px">On site but not on this task: ${esc(r.notOnTask.join(', '))}</p>` : ''}</section>
-    ${r.leaderSig ? `<div class="field"><span class="lab">Issued by ${esc(r.by)}, supervisor on site</span><div class="sigbox"><img src="${r.leaderSig}" alt="Signature"></div></div>` : ''}`;
+    ${r.leaderSig ? `<div class="field"><span class="lab">Issued by ${esc(r.by)}, supervisor on site</span><div class="sigbox"><img src="${imgSrc(r.leaderSig)}" alt="Signature"></div></div>` : ''}`;
   if (c) h += `<section class="card stack" style="gap:6px"><p class="eyebrow">Closed out ${esc(fmtTime(c.at))} by ${esc(c.by)}</p>
       <p class="small">${c.finished === 'yes' ? 'Work finished.' : 'Work not finished; it continues on a new DSTI.'} ${c.safe ? 'Area left safe.' : ''} ${c.permitsClosed ? 'Permits closed and isolations removed.' : ''} ${c.incident === 'yes' ? '<b>An incident or near miss was reported.</b>' : 'No incidents or near misses.'}</p>
-      ${c.changes ? `<p class="small">Changes during the day: ${esc(c.changes)}</p>` : ''}${c.sig ? `<div class="sigbox"><img src="${c.sig}" alt="Signature"></div>` : ''}</section>`;
+      ${c.changes ? `<p class="small">Changes during the day: ${esc(c.changes)}</p>` : ''}${c.sig ? `<div class="sigbox"><img src="${imgSrc(c.sig)}" alt="Signature"></div>` : ''}</section>`;
   else if (lead) h += `<div class="rowbtns"><button class="btn grow" data-act="dstiLate" data-id="${esc(r.id)}">${ic('pen')}Sign on a late arrival</button><button class="btn hivis grow" data-act="dstiClose" data-id="${esc(r.id)}">Close out at end of shift</button></div>`;
   else h += '<div class="banner info">Not closed out yet. The supervisor closes it at the end of the shift.</div>';
   if (r.reviewedAt) h += `<p class="muted small">Reviewed by ${esc(r.reviewedBy)} on ${esc(fmtDate(r.reviewedAt))} ${esc(fmtTime(r.reviewedAt))}.</p>`;
@@ -2386,8 +2405,8 @@ function dstiRecordHTML(r) {
 function sheetDstiClose(s) {
   const r = allRecords().find(x => x.id === s.id); if (!r) return { title: 'Close out', body: '<div class="empty">This DSTI is no longer here.</div>' };
   const d = s.d; const permits = Object.keys(r.permits || {}).length > 0;
-  const yn = (k, a, b) => `<div class="seg"><button class="${d[k] === 'yes' ? 'on' : ''}" data-act="dcSet" data-k="${k}" data-v="yes">${a}</button><button class="${d[k] === 'no' ? 'on' : ''}" data-act="dcSet" data-k="${k}" data-v="no">${b}</button></div>`;
-  const tick = (k, t) => `<button class="todo solo ${d[k] ? 'done' : ''}" data-act="dcTog" data-k="${k}"><span class="box">${ic('check')}</span><span class="grow"><b>${t}</b></span></button>`;
+  const yn = (k, a, b) => `<div class="seg"><button class="${d[k] === 'yes' ? 'on' : ''}" data-act="dcSet" data-k="${esc(k)}" data-v="yes">${a}</button><button class="${d[k] === 'no' ? 'on' : ''}" data-act="dcSet" data-k="${esc(k)}" data-v="no">${b}</button></div>`;
+  const tick = (k, t) => `<button class="todo solo ${d[k] ? 'done' : ''}" data-act="dcTog" data-k="${esc(k)}"><span class="box">${ic('check')}</span><span class="grow"><b>${t}</b></span></button>`;
   const ready = d.finished && d.safe && (!permits || d.permitsClosed) && d.incident && d.sig;
   return { title: 'Close out the DSTI', body: `<p class="muted small">${esc(r.task)} · ${esc(SITES[r.site]?.name || '')}</p>
     <div class="field"><span class="lab">Is the work finished?</span>${yn('finished', 'Finished', 'Not finished')}</div>
@@ -2414,7 +2433,7 @@ async function saveDsti(r, patch, msg) {
 }
 function sheetQrCards() {
   const crew = crewAt(state.site);
-  return { title: 'Crew QR cards', body: `<p class="muted small">Each worker carries one of these on their card or hard hat. For a demo, show this screen on a laptop and scan a code with the phone.</p><div class="qrgrid">${crew.map(w => `<div class="qrcard"><img src="${qrDataUrl('SHEQ:' + w.id, 4)}" alt="QR code for ${esc(w.name)}"><b>${esc(w.name)}</b><span>${esc(w.no)} · ${esc(w.role)}</span></div>`).join('')}</div>` };
+  return { title: 'Crew QR cards', body: `<p class="muted small">Each worker carries one of these on their card or hard hat. For a demo, show this screen on a laptop and scan a code with the phone.</p><div class="qrgrid">${crew.map(w => `<div class="qrcard"><img src="${imgSrc(qrDataUrl('SHEQ:' + w.id, 4))}" alt="QR code for ${esc(w.name)}"><b>${esc(w.name)}</b><span>${esc(w.no)} · ${esc(w.role)}</span></div>`).join('')}</div>` };
 }
 function sheetWelcome() {
   const lv = howLevel(ME.id), base = new URL((/^\/[^/]+\//.test(location.pathname) ? '../' : '') + 'how/', location.href).href;
@@ -2430,7 +2449,7 @@ function sheetMyLink() {
   if (!personal()) return { title: 'Another device', body: '<div class="empty">Open the app with your personal link first.</div>' };
   const link = keyLink(supaCk);
   return { title: 'Use the app on another device', body: `<p class="muted small">This is your own link. It signs you in as ${esc(ME.name)}, so never send it to someone else.</p>
-    <div class="card" style="display:flex;justify-content:center;background:#fff"><img src="${qrDataUrl(link, 5)}" alt="Your personal QR code" style="max-width:240px;width:100%"></div>
+    <div class="card" style="display:flex;justify-content:center;background:#fff"><img src="${imgSrc(qrDataUrl(link, 5))}" alt="Your personal QR code" style="max-width:240px;width:100%"></div>
     <div class="stack" style="gap:6px"><b>On your phone</b><span class="small">Point the camera at this code and open the link. iPhone: in Safari tap Share, then Add to Home Screen. Android: in Chrome tap ⋮, then Install app.</span>
       <b style="margin-top:6px">On your laptop</b><span class="small">Copy the link, open it in Chrome or Edge and click the install icon in the address bar. Then pin it to the taskbar, or keep the shortcut on the desktop.</span></div>
     <button class="btn dark block" data-act="myLinkCopy">Copy my link</button>
@@ -2442,7 +2461,7 @@ function sheetMenu() {
   return { title: 'Menu', body: `
     <div class="card"><p class="eyebrow">Connection</p><p style="margin-top:4px">${esc(status)}</p></div>
     <div class="list">
-      <div class="li" style="flex-direction:column;align-items:stretch;gap:8px"><b>Appearance</b><div class="seg" role="group" aria-label="Appearance">${[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button data-act="setTheme" data-v="${v}" class="${(store.get('hsoc-theme', 'auto') || 'auto') === v ? 'on' : ''}" aria-pressed="${(store.get('hsoc-theme', 'auto') || 'auto') === v}">${l}</button>`).join('')}</div><span class="s muted small">Automatic follows your phone’s setting.</span></div>
+      <div class="li" style="flex-direction:column;align-items:stretch;gap:8px"><b>Appearance</b><div class="seg" role="group" aria-label="Appearance">${[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button data-act="setTheme" data-v="${esc(v)}" class="${(store.get('hsoc-theme', 'auto') || 'auto') === v ? 'on' : ''}" aria-pressed="${(store.get('hsoc-theme', 'auto') || 'auto') === v}">${l}</button>`).join('')}</div><span class="s muted small">Automatic follows your phone’s setting.</span></div>
       ${SUPA ? `<button class="li" data-act="pushSheet"><span class="grow"><b>Notifications</b><span class="s" style="display:block">${esc(PUSH_TXT[state.push || 'off'] || '')}</span></span>${state.push === 'on' ? '<span class="chip good">On</span>' : '<span class="chip">Off</span>'}</button>` : ''}
       ${TEST || isDemo() || !SUPA ? `<button class="toggle" data-act="simOffline"><span class="grow"><b>Simulate no signal</b><span class="s muted small" style="display:block">For testing: log something, then switch this off and watch it send.</span></span><span class="sw ${state.simOffline ? 'on' : ''}" aria-hidden="true"></span></button>` : ''}
       ${ownerMode ? `<button class="li" data-act="leaveOwner"><span class="grow"><b>Back to your companies</b><span class="s" style="display:block">Your H&amp;S on Command company page</span></span></button>` : ''}
@@ -2463,7 +2482,7 @@ function sheetAlerts() {
   const before = state._alertsSeenBefore || 0; const st = state.push || 'off';
   const pushRow = SUPA && !['on', 'none'].includes(st) ? `<div class="list"><button class="li" data-act="pushSheet"><span class="grow"><b>Notifications are off on this phone</b><span class="s" style="display:block">${esc(PUSH_TXT[st] || '')}</span></span><span class="chip warn">Turn on</span></button></div>` : '';
   return { title: 'Notifications', body: `<p class="muted small">${isAdmin() ? 'You see everything that happens on every site.' : 'What happens on the sites you are on, and anything meant for you.'}</p>${pushRow}
-    ${EVENTS.length ? `<div class="list">${EVENTS.map(e => `<button class="li ${e.id > before && e.actor !== ME.id ? 'unread' : ''}" data-act="openEvent" data-id="${e.id}"><span class="av" style="width:36px;height:36px">${ic(EV_ICON[e.kind] || 'warn')}</span><span class="grow"><span class="t">${esc(e.title)}</span>${e.body ? `<span class="s" style="display:block">${esc(e.body)}</span>` : ''}<span class="s" style="display:block">${esc(fmtWhen(e.at))}</span></span></button>`).join('')}</div>` : '<div class="empty">Nothing yet. When something happens on your sites it shows here.</div>'}` };
+    ${EVENTS.length ? `<div class="list">${EVENTS.map(e => `<button class="li ${e.id > before && e.actor !== ME.id ? 'unread' : ''}" data-act="openEvent" data-id="${esc(e.id)}"><span class="av" style="width:36px;height:36px">${ic(EV_ICON[e.kind] || 'warn')}</span><span class="grow"><span class="t">${esc(e.title)}</span>${e.body ? `<span class="s" style="display:block">${esc(e.body)}</span>` : ''}<span class="s" style="display:block">${esc(fmtWhen(e.at))}</span></span></button>`).join('')}</div>` : '<div class="empty">Nothing yet. When something happens on your sites it shows here.</div>'}` };
 }
 function sheetPush(s) {
   const st = state.push || 'off';
@@ -2496,7 +2515,7 @@ function sheetTeam(s) {
       ${isManager(sid) && isSup() ? (pend ? `<span class="chip warn" style="align-self:flex-start;white-space:normal">Asked to switch ${pend.on ? 'on' : 'off'} · waiting for ${esc(an)}</span>` : `<button class="btn sm" data-act="siteNotify" style="align-self:flex-start">Ask to switch them ${on ? 'off' : 'on'}</button><p class="muted small">${esc(an)} approves this.</p>`) : '<p class="muted small">Only the site manager can ask to change this.</p>'}</div>`;
   const pick = mgr && s.pick && WORKER[s.pick] ? (() => { const cur = siteRoleOf(sid, s.pick);
     return `<section class="card stack lvlpick" style="gap:8px"><h3>Access level for ${esc(WORKER[s.pick].name)}</h3><p class="muted small">${cur ? 'Now: ' + esc(LEVEL_NAME[cur]) : 'Choose what they can do on ' + esc(site.name) + '.'}</p><div class="list">${LEVELS.map(l => { const why = levelWhyNot(s.pick, l.v);
-      return `<button class="li lvl ${cur === l.v ? 'on' : ''}" data-act="teamSet" data-id="${esc(s.pick)}" data-v="${l.v}" ${why || cur === l.v ? 'disabled' : ''}><span class="grow"><b>${l.name}</b><span class="s" style="display:block">${esc(why || l.d)}</span></span>${cur === l.v ? '<span class="chip good">Now</span>' : ''}</button>`; }).join('')}</div><button class="btn ghost" data-act="teamPickCancel">Cancel</button></section>`; })() : '';
+      return `<button class="li lvl ${cur === l.v ? 'on' : ''}" data-act="teamSet" data-id="${esc(s.pick)}" data-v="${esc(l.v)}" ${why || cur === l.v ? 'disabled' : ''}><span class="grow"><b>${l.name}</b><span class="s" style="display:block">${esc(why || l.d)}</span></span>${cur === l.v ? '<span class="chip good">Now</span>' : ''}</button>`; }).join('')}</div><button class="btn ghost" data-act="teamPickCancel">Cancel</button></section>`; })() : '';
   const rows = team.map(m => { const w = WORKER[m.pid]; const me = m.pid === ME.id; const edit = mgr && (isAdmin() || !me);
     return `<div class="li" style="flex-wrap:wrap"><span class="grow"><span class="t">${esc(w.name)}${me ? ' (you)' : ''}</span><span class="s" style="display:block">${esc(w.role)}</span></span><span class="chip ${m.role === 'member' ? '' : 'good'}">${esc(LEVEL_NAME[m.role] || 'Team member')}</span>
       ${edit ? `<div class="rowbtns" style="width:100%"><button class="btn sm" data-act="teamPick" data-id="${esc(m.pid)}">Change access</button><button class="btn sm ghost" data-act="teamSet" data-id="${esc(m.pid)}" data-v="remove">${state._tmArmed === m.pid ? 'Tap again to remove' : 'Remove'}</button></div>` : ''}</div>`; }).join('');
@@ -2507,9 +2526,9 @@ function sheetTeam(s) {
     + `<p class="muted small">Only people on the team see this site. Signing someone in adds them as a team member. ${isAdmin() ? 'You see and get' : esc(an) + ' sees and gets'} everything from every site.</p>` };
 }
 function sheetSite() {
-  const list = `<div class="list">${Object.values(SITES).map(s => { const r = readiness(s.id); return `<button class="li" data-act="setSite" data-id="${s.id}"><span class="grow"><span class="t">${esc(s.name)}</span><span class="s" style="display:block">${esc(s.kind)} · ${r.good + r.warn + r.bad} ${SUPA ? 'signed in today' : 'people'} · ${r.bad} not cleared</span></span>${s.id === state.site ? '<span class="chip good">Current</span>' : ''}</button>`; }).join('')}</div>`;
+  const list = `<div class="list">${Object.values(SITES).map(s => { const r = readiness(s.id); return `<button class="li" data-act="setSite" data-id="${esc(s.id)}"><span class="grow"><span class="t">${esc(s.name)}</span><span class="s" style="display:block">${esc(s.kind)} · ${r.good + r.warn + r.bad} ${SUPA ? 'signed in today' : 'people'} · ${r.bad} not cleared</span></span>${s.id === state.site ? '<span class="chip good">Current</span>' : ''}</button>`; }).join('')}</div>`;
   if (!SUPA) return { title: 'Switch team or project', body: list };
-  const row = x => { const r = readiness(x.id); const k = siteNew(x.id); return `<button class="li" data-act="setSite" data-id="${x.id}"><span class="grow"><span class="t">${esc(x.name)}</span><span class="s" style="display:block">${esc(x.kind)} · ${r.good + r.warn + r.bad} signed in today</span></span>${k ? `<span class="newdot">${k > 9 ? '9+' : k}</span>` : ''}${x.id === state.site ? '<span class="chip good">Current</span>' : ''}</button>`; };
+  const row = x => { const r = readiness(x.id); const k = siteNew(x.id); return `<button class="li" data-act="setSite" data-id="${esc(x.id)}"><span class="grow"><span class="t">${esc(x.name)}</span><span class="s" style="display:block">${esc(x.kind)} · ${r.good + r.warn + r.bad} signed in today</span></span>${k ? `<span class="newdot">${k > 9 ? '9+' : k}</span>` : ''}${x.id === state.site ? '<span class="chip good">Current</span>' : ''}</button>`; };
   const grouped = [...DIVISIONS, ''].map(d => ({ d, l: Object.values(SITES).filter(x => d ? x.division === d : !DIVISIONS.includes(x.division)) })).filter(g => g.l.length)
     .map(g => `${flatDivs() ? '' : `<p class="eyebrow" style="margin:4px 2px -4px">${esc(g.d || 'No ' + divWord() + ' yet')}</p>`}<div class="list">${g.l.map(row).join('')}</div>`).join('');
   const projects = (DATA.projects || []).map(p => p.n);
@@ -2545,7 +2564,7 @@ function divisionsHTML() {
     return `<button class="li divh" data-act="divToggle" data-v="${esc(g.name)}" aria-expanded="${isOpen}">${divBar(g.none ? '' : g.name)}<span class="grow"><span class="t">${esc(g.name)}</span><span class="s" style="display:block">${g.sites.length} site${g.sites.length === 1 ? '' : 's'}${n ? ' · new activity' : ''}</span></span>${n ? `<span class="newdot" aria-label="${n} new">${n > 9 ? '9+' : n}</span>` : ''}<span class="chev">${ic('chev')}</span></button>${isOpen ? `<div class="divsites">${g.sites.length ? g.sites.map(x => { const k = siteNew(x.id); return `<button class="li" data-act="divSite" data-id="${esc(x.id)}">${divBar(g.none ? '' : g.name)}<span class="grow"><span class="t">${esc(x.name)}</span><span class="s" style="display:block">${esc(x.kind)}${isAdmin() ? '' : ' · ' + esc(LEVEL_NAME[siteRoleOf(x.id)] || 'Team member')}</span></span>${k ? `<span class="newdot" aria-label="${k} new">${k > 9 ? '9+' : k}</span>` : ''}${x.id === state.site ? '<span class="chip good">Open</span>' : ''}</button>`; }).join('') : `<div class="li"><span class="grow muted small">No sites yet</span>${canAddPeople() && !g.none ? `<button class="btn sm" data-act="newSiteIn" data-v="${esc(g.name)}">Create one</button>` : ''}</div>`}</div>` : ''}`;
   }).join('')}</div></section>`;
 }
-const todoHTML = x => `<button class="todo ${x.done ? 'done' : ''}" data-act="${x.act || 'startFlow'}" ${x.id ? `data-id="${esc(x.id)}"` : `data-flow="${x.flow}"`} ${x.tpl ? `data-tpl="${x.tpl}"` : ''}><span class="box">${ic('check')}</span><span class="grow"><span class="t" style="font-weight:600">${esc(x.label)}</span><span class="s muted small" style="display:block">${x.done ? (x.doneLabel || 'Done today') : esc(x.sub)}</span></span>${x.done ? '' : '<span class="chip">Start</span>'}</button>`;
+const todoHTML = x => `<button class="todo ${x.done ? 'done' : ''}" data-act="${x.act || 'startFlow'}" ${x.id ? `data-id="${esc(x.id)}"` : `data-flow="${esc(x.flow)}"`} ${x.tpl ? `data-tpl="${esc(x.tpl)}"` : ''}><span class="box">${ic('check')}</span><span class="grow"><span class="t" style="font-weight:600">${esc(x.label)}</span><span class="s muted small" style="display:block">${x.done ? (x.doneLabel || 'Done today') : esc(x.sub)}</span></span>${x.done ? '' : '<span class="chip">Start</span>'}</button>`;
 function viewNoSite() {
   return `<div class="page gut"><div><p class="eyebrow">${esc(new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' }))}</p><h1>${ownerMode ? 'Hello' : `Hello, ${esc(ME.name.split(' ')[0])}`}</h1></div>
     ${pushPrompt()}
@@ -2865,12 +2884,12 @@ function sheetSignIn() {
   const list = q.length < 2 ? [] : CREW.filter(w => !hs.has(w.id) && words.every(x => (w.name + ' ' + w.no + ' ' + w.role).toLowerCase().split(/\s+/).some(pt => pt.startsWith(x)))).slice(0, 8);
   return { title: 'Sign people in', body: `<p class="muted small">${esc(curSite().name)} · ${here.length} signed in today. Type a name, then tap to sign them in.</p>
     <input id="siSearch" type="search" autocomplete="off" placeholder="Name or employee number" value="${esc(state.siQuery || '')}" data-bind="siQuery" aria-label="Search people">
-    ${q.length < 2 ? '' : list.length ? `<div class="list">${list.map(w => `<button class="li" data-act="attAdd" data-id="${w.id}" data-stay="1"><span class="av">${esc(initials(w.name))}</span><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)} · ${esc(w.no)}</span></span><span class="chip">Sign in</span></button>`).join('')}</div>` : '<div class="empty">Nobody by that name. Add them as a new person.</div>'}
+    ${q.length < 2 ? '' : list.length ? `<div class="list">${list.map(w => `<button class="li" data-act="attAdd" data-id="${esc(w.id)}" data-stay="1"><span class="av">${esc(initials(w.name))}</span><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)} · ${esc(w.no)}</span></span><span class="chip">Sign in</span></button>`).join('')}</div>` : '<div class="empty">Nobody by that name. Add them as a new person.</div>'}
     <button class="btn" data-act="addPersonSheet">${ic('user')}Add a new person</button>
-    ${here.length ? `<section><div class="sec-h"><h3>Signed in today</h3></div><div class="list">${here.map(id => WORKER[id]).filter(Boolean).map(w => `<div class="li"><span class="av">${esc(initials(w.name))}</span><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)}</span></span><button class="btn sm" data-act="attRemove" data-id="${w.id}" data-stay="1">Remove</button></div>`).join('')}</div></section>` : ''}` };
+    ${here.length ? `<section><div class="sec-h"><h3>Signed in today</h3></div><div class="list">${here.map(id => WORKER[id]).filter(Boolean).map(w => `<div class="li"><span class="av">${esc(initials(w.name))}</span><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)}</span></span><button class="btn sm" data-act="attRemove" data-id="${esc(w.id)}" data-stay="1">Remove</button></div>`).join('')}</div></section>` : ''}` };
 }
 const errLine = d => d.err ? `<p class="small" style="color:var(--bad);font-weight:600" role="alert">${esc(d.err)}</p>` : '';
-const photoPick = (id, act, label) => `<div class="thumbs">${id ? `<img src="${photoCache[id]}" alt="${esc(label)}">` : ''}<button class="addph" data-act="${act}" aria-label="${esc(label)}">${ic('camera')}</button></div>`;
+const photoPick = (id, act, label) => `<div class="thumbs">${id ? `<img src="${imgSrc(photoCache[id])}" alt="${esc(label)}">` : ''}<button class="addph" data-act="${esc(act)}" aria-label="${esc(label)}">${ic('camera')}</button></div>`;
 function sheetAddPerson(s) {
   const d = s.d;
   return { title: 'Add a new person', body: `<p class="muted small">For people not on the company list, such as casual workers and subcontractors. They are signed in to ${esc(curSite().name)} straight away.</p>
@@ -2893,24 +2912,24 @@ function sheetAddId(s) {
 function sheetAddCert(s) {
   const d = s.d; const opts = Object.entries(COMPS).sort((a, b) => a[1].name.localeCompare(b[1].name));
   return { title: 'Add a certificate', body: `<p class="muted small">For ${esc(WORKER[s.pid]?.name || '')}. It counts once the Safety Manager has checked the photo.</p>
-    <div class="field"><label for="acCode">Certificate</label><select id="acCode" data-cbind="code"><option value="">Choose…</option>${opts.map(([k, v]) => `<option value="${k}" ${d.code === k ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div>
+    <div class="field"><label for="acCode">Certificate</label><select id="acCode" data-cbind="code"><option value="">Choose…</option>${opts.map(([k, v]) => `<option value="${esc(k)}" ${d.code === k ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div>
     <div class="field"><label for="acExp">Expiry date</label><input id="acExp" type="date" data-cbind="exp" value="${esc(d.exp)}"></div>
     <div class="field"><span class="lab">Photo of the certificate</span>${photoPick(d.photo, 'certPhoto', 'Photograph the certificate')}</div>
     ${errLine(d)}<button class="btn hivis block" data-act="saveCert">Send for checking</button>` };
 }
 function sheetNotice(s) {
   return { title: s.title, body: `<div class="verdict ${s.icon === 'x' ? 'bad' : s.icon === 'warn' ? 'warn' : 'good'}">${ic(s.icon || 'check')}<div class="grow"><p style="font-weight:600">${esc(s.text)}</p></div></div>
-    <div class="rowbtns">${s.act ? `<button class="btn dark grow" data-act="${s.act}" data-id="${esc(s.actId || '')}">${esc(s.actLabel)}</button>` : ''}<button class="btn grow" data-act="closeSheet">${s.act ? 'Not now' : 'OK'}</button></div>` };
+    <div class="rowbtns">${s.act ? `<button class="btn dark grow" data-act="${esc(s.act)}" data-id="${esc(s.actId || '')}">${esc(s.actLabel)}</button>` : ''}<button class="btn grow" data-act="closeSheet">${s.act ? 'Not now' : 'OK'}</button></div>` };
 }
 function sheetRequest(s) {
   const w = WORKER[s.pid]; const d = s.d; const letters = STATIC.letters || {};
   const refs = Object.keys(letters).filter(k => !['A01', 'A02'].includes(k)).sort((a, b) => +a.slice(1) - +b.slice(1));
   const certOpts = Object.entries(COMPS).filter(([k]) => !d.certs.includes(k)).sort((a, b) => a[1].name.localeCompare(b[1].name));
   return { title: 'Request for ' + (w ? w.name : ''), body: `<div class="banner">Only ${esc(adminName())} (Safety Manager) can appoint people. This request goes to them for approval. Nothing is appointed until they approve it.</div>
-    <div class="field"><span class="lab">Appointments needed</span><div class="list">${refs.map(k => `<label class="chk"><input type="checkbox" data-rq="ap" value="${k}" ${d.appointments.includes(k) ? 'checked' : ''}><span>${esc(letters[k].short)} <span class="muted small">${k}</span></span></label>`).join('')}</div></div>
+    <div class="field"><span class="lab">Appointments needed</span><div class="list">${refs.map(k => `<label class="chk"><input type="checkbox" data-rq="ap" value="${esc(k)}" ${d.appointments.includes(k) ? 'checked' : ''}><span>${esc(letters[k].short)} <span class="muted small">${k}</span></span></label>`).join('')}</div></div>
     <div class="field"><span class="lab">Certificates this person needs</span>
-      ${d.certs.length ? `<div class="seg">${d.certs.map(c => `<button class="on" data-act="rqRemoveCert" data-c="${c}">${esc(COMPS[c]?.name || c)} ✕</button>`).join('')}</div>` : '<span class="muted small">None chosen. Not everyone needs certificates.</span>'}
-      <div class="addrow"><select id="rqCert" aria-label="Choose a certificate"><option value="">Choose a certificate…</option>${certOpts.map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('')}</select><button class="btn sm" data-act="rqAddCert">Add</button></div></div>
+      ${d.certs.length ? `<div class="seg">${d.certs.map(c => `<button class="on" data-act="rqRemoveCert" data-c="${esc(c)}">${esc(COMPS[c]?.name || c)} ✕</button>`).join('')}</div>` : '<span class="muted small">None chosen. Not everyone needs certificates.</span>'}
+      <div class="addrow"><select id="rqCert" aria-label="Choose a certificate"><option value="">Choose a certificate…</option>${certOpts.map(([k, v]) => `<option value="${esc(k)}">${esc(v.name)}</option>`).join('')}</select><button class="btn sm" data-act="rqAddCert">Add</button></div></div>
     <div class="field"><label for="rqNote">Note for the Safety Manager (optional)</label><textarea id="rqNote" data-qbind="note">${esc(d.note)}</textarea></div>
     ${errLine(d)}<button class="btn hivis block" data-act="submitRequest">Send for approval</button>` };
 }
@@ -2942,10 +2961,10 @@ function letterHTML(a) {
     <p>In terms of ${esc(L.per || 'the Occupational Health and Safety Act, 85 of 1993')}, ${esc(w ? w.name : a.personName || '')}${w && w.onsite && w.person.company ? ' (' + esc(w.person.company) + ')' : ''} is appointed as ${esc(L.short || a.title)}${a.siteName ? ' for ' + esc(a.siteName) : ''}, with effect from ${esc(fmtDate(a.issuedAt))}. The appointment stays in force until it is withdrawn in writing.</p>
     ${(L.duties || []).length ? `<p style="font-weight:700">Your duties</p><ul style="margin:0;padding-left:18px">${L.duties.map(x => `<li style="margin:4px 0">${esc(x)}</li>`).join('')}</ul>` : ''}
     <p style="font-weight:700;margin-top:6px">Signed for the employer</p>
-    ${STATIC.adminSig ? `<img src="${STATIC.adminSig.startsWith('data:') ? STATIC.adminSig : 'data:image/png;base64,' + STATIC.adminSig}" alt="Signature of the Safety Manager" style="max-height:70px;max-width:220px">` : ''}
+    ${STATIC.adminSig ? `<img src="${imgSrc(STATIC.adminSig.startsWith('data:') ? STATIC.adminSig : 'data:image/png;base64,' + STATIC.adminSig)}" alt="Signature of the Safety Manager" style="max-height:70px;max-width:220px">` : ''}
     <p class="small">${esc(WORKER[a.issuedBy]?.name || adminName())}, Safety Manager (Section 16(2) appointee) · ${esc(fmtDate(a.issuedAt))}</p>
     <p style="font-weight:700;margin-top:6px">Accepted by the appointee</p>
-    ${a.appointeeSig ? `<img src="${a.appointeeSig}" alt="Signature of the appointee" style="max-height:70px;max-width:220px"><p class="small">${esc(w ? w.name : '')} · ${esc(fmtDate(a.signedAt))} ${esc(fmtTime(a.signedAt))}</p>` : '<p class="small" style="color:#555">Not signed yet.</p>'}
+    ${a.appointeeSig ? `<img src="${imgSrc(a.appointeeSig)}" alt="Signature of the appointee" style="max-height:70px;max-width:220px"><p class="small">${esc(w ? w.name : '')} · ${esc(fmtDate(a.signedAt))} ${esc(fmtTime(a.signedAt))}</p>` : '<p class="small" style="color:#555">Not signed yet.</p>'}
   </div>`;
 }
 function sheetAppt(s) {
@@ -2959,11 +2978,11 @@ function sheetAppt(s) {
 function sheetCompany(s, back) {
   const c = s.co || (s.co = { name: COMPANY.name || '', short: COMPANY.short || '', reg: COMPANY.reg || '', address: COMPANY.address || '', phone: COMPANY.phone || '', email: COMPANY.email || '',
     docPrefix: COMPANY.docPrefix || docPfx, divisionsOn: !flatDivs(), division: (COMPANY.labels || {}).division || '', pack: COMPANY.pack || (/harambe/i.test(COMPANY.name || '') ? 'harambe' : ''), logo: COMPANY.logo || null });
-  const f = (k, label, ph, extra = '') => `<div class="field"><label for="co-${k}">${label}</label><input id="co-${k}" data-cobind="${k}" value="${esc(c[k] || '')}" placeholder="${esc(ph)}" ${extra}></div>`;
+  const f = (k, label, ph, extra = '') => `<div class="field"><label for="co-${k}">${label}</label><input id="co-${k}" data-cobind="${esc(k)}" value="${esc(c[k] || '')}" placeholder="${esc(ph)}" ${extra}></div>`;
   const st = s.staff;
   return { title: 'Company set-up', body: back + `<p class="muted small">How ${esc(COMPANY.short || COMPANY.name)} shows in the app, on appointment letters and on every record. Only you can change this.</p>
     <section class="card stack" style="gap:10px"><h3>Logo</h3>
-      <div class="cologo"><img src="${c.logo || logoSrc()}" alt="Company logo"></div>
+      <div class="cologo"><img src="${imgSrc(c.logo || logoSrc())}" alt="Company logo"></div>
       <div class="rowbtns"><button class="btn grow" data-act="coLogo">${ic('camera')}${c.logo ? 'Change logo' : 'Add logo'}</button>${c.logo ? '<button class="btn ghost grow" data-act="coLogoOff">Remove</button>' : ''}</div>
       <input id="coLogoFile" type="file" accept="image/*" hidden></section>
     <section class="card stack" style="gap:10px"><h3>Details</h3>
@@ -2973,7 +2992,7 @@ function sheetCompany(s, back) {
       ${f('docPrefix', 'Document prefix', 'ABC', 'autocapitalize="characters" maxlength="6"')}
       <p class="muted small">Procedures, permits and registers show as ${esc((c.docPrefix || 'ABC').toUpperCase())}-OHS-17-03 and so on.</p></section>
     <section class="card stack" style="gap:10px"><h3>Type of work</h3>
-      <div class="field"><label for="co-pack">Industry pack</label><select id="co-pack" data-cobind="pack"><option value="">All work types</option>${PACKS.map(p => `<option value="${p.id}" ${c.pack === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="co-pack">Industry pack</label><select id="co-pack" data-cobind="pack"><option value="">All work types</option>${PACKS.map(p => `<option value="${esc(p.id)}" ${c.pack === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
       <p class="muted small">Sets the safe work procedures offered on the DSTI, the inspection checklists and the toolbox talks. You can still switch single checklists on or off under Lists.</p>
       <button class="toggle" data-act="coDivs"><span class="grow"><b>Group sites under ${esc(divWord(true))}</b><span class="s muted small" style="display:block">${c.divisionsOn ? 'On. Sites are grouped, each with its own daily checklist.' : 'Off. One list of sites for the whole company.'}</span></span><span class="sw ${c.divisionsOn ? 'on' : ''}" aria-hidden="true"></span></button>
       ${c.divisionsOn ? `${f('division', 'What you call them (optional)', 'Division, department, region, branch …')}<p class="muted small">Set the names themselves under Lists.</p>` : ''}</section>
@@ -3039,7 +3058,7 @@ function sheetSettings(s) {
   const back = `<button class="link" data-act="setPage" data-v="main" style="align-self:flex-start">← Settings</button>`;
   if (page === 'main') {
     const pend = REQUESTS.filter(r => r.status === 'pending').length; const ons = PEOPLE.filter(p => !p.removed); const aw = ons.reduce((n, p) => n + (p.certs || []).filter(c => c.status === 'awaiting').length, 0);
-    const item = (v, t, sub) => `<button class="li" data-act="setPage" data-v="${v}"><span class="grow"><b>${t}</b><span class="s" style="display:block">${sub}</span></span></button>`;
+    const item = (v, t, sub) => `<button class="li" data-act="setPage" data-v="${esc(v)}"><span class="grow"><b>${t}</b><span class="s" style="display:block">${sub}</span></span></button>`;
     return { title: 'Settings', body: `<div class="list">
       ${item('company', 'Company set-up', `${esc(COMPANY.short || COMPANY.name)} · logo, details, ${flatDivs() ? 'no ' + divWord(true) : divWord(true)}, ${esc((PACK[COMPANY.pack] || {}).name || 'all work types')}, staff list`)}
       ${item('requests', 'Requests waiting', pend ? `${pend} waiting for your approval` : 'Nothing waiting')}
@@ -3065,15 +3084,15 @@ function sheetSettings(s) {
     return { title: 'Supervisors and PINs', body: back + `<p class="muted small">Everyone here has their own 4-digit PIN. They choose it themselves the first time they open their personal link (or you can set one for them below). A device remembers them for a year after the PIN. Only you can approve appointments.</p>
       <div class="card small stack" style="gap:6px"><span><b>Supervisor</b> · logs DSTIs, inspections and toolbox talks, checks staff and signs people in on the sites where they are supervisor or manager.</span><span><b>Division manager</b> · also sees every site of their ${esc(divWord())}${flatDivs() ? '' : ''}. With “May create sites…” on, they also run those sites’ teams.</span><span><b>Executive</b> · sees every ${esc(divWord())} and site, read-only. For the CEO, MD, owners and shareholders.</span></div>
       <div class="list">${holders.map(r => `<div class="li" style="flex-wrap:wrap"><span class="grow"><span class="t">${esc(WORKER[r.pid].name)}</span><span class="s" style="display:block">${esc(levelOf(r.pid))}${divsLed(r.pid).length && !hasPerm(r.pid, 'allsites') ? ' · ' + esc(divsLed(r.pid).map(shortDiv).join(', ')) : ''} · ${r.hasPin ? 'PIN set' : 'No PIN yet'}</span></span>
-        <div class="addrow" style="width:100%"><input id="pin-${r.pid}" inputmode="numeric" maxlength="4" placeholder="Or set one: 4 digits" aria-label="New PIN for ${esc(WORKER[r.pid].name)}"><button class="btn sm dark" data-act="setPin" data-id="${r.pid}">Set PIN</button>${r.hasPin && r.pid !== ME.id ? `<button class="btn sm" data-act="pinClear" data-id="${r.pid}">${state._pinClearArmed === r.pid ? 'Tap again to clear' : 'Clear PIN'}</button>` : ''}${r.role === 'supervisor' ? `<button class="btn sm" data-act="makeRole" data-id="${r.pid}" data-v="worker">Remove</button>` : ''}</div>${r.role === 'supervisor' ? `<button class="toggle" data-act="permSet" data-perm="sites" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'sites')}" style="padding:2px 0"><span class="grow small">May create sites, manage site teams and add new people</span><span class="sw ${hasPerm(r.pid, 'sites') ? 'on' : ''}" aria-hidden="true"></span></button><button class="toggle" data-act="permSet" data-perm="notify" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'notify')}" style="padding:2px 0"><span class="grow small">May switch notifications for sites they manage without asking you</span><span class="sw ${hasPerm(r.pid, 'notify') ? 'on' : ''}" aria-hidden="true"></span></button><button class="toggle" data-act="permSet" data-perm="allsites" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'allsites')}" style="padding:2px 0"><span class="grow small"><b>Executive</b>: sees every ${esc(divWord())} and site, read-only</span><span class="sw ${hasPerm(r.pid, 'allsites') ? 'on' : ''}" aria-hidden="true"></span></button>${flatDivs() || hasPerm(r.pid, 'allsites') ? '' : `<div class="stack" style="gap:6px;width:100%;padding:4px 0 2px"><span class="small"><b>Division manager</b> of (sees every site there):</span><div class="seg">${DIVISIONS.map(d => `<button class="${hasPerm(r.pid, 'div:' + d) ? 'on' : ''}" data-act="permSet" data-perm="${esc('div:' + d)}" data-id="${r.pid}" aria-pressed="${hasPerm(r.pid, 'div:' + d)}">${esc(shortDiv(d))}</button>`).join('')}</div></div>`}` : ''}</div>`).join('')}</div>
+        <div class="addrow" style="width:100%"><input id="pin-${r.pid}" inputmode="numeric" maxlength="4" placeholder="Or set one: 4 digits" aria-label="New PIN for ${esc(WORKER[r.pid].name)}"><button class="btn sm dark" data-act="setPin" data-id="${esc(r.pid)}">Set PIN</button>${r.hasPin && r.pid !== ME.id ? `<button class="btn sm" data-act="pinClear" data-id="${esc(r.pid)}">${state._pinClearArmed === r.pid ? 'Tap again to clear' : 'Clear PIN'}</button>` : ''}${r.role === 'supervisor' ? `<button class="btn sm" data-act="makeRole" data-id="${esc(r.pid)}" data-v="worker">Remove</button>` : ''}</div>${r.role === 'supervisor' ? `<button class="toggle" data-act="permSet" data-perm="sites" data-id="${esc(r.pid)}" aria-pressed="${hasPerm(r.pid, 'sites')}" style="padding:2px 0"><span class="grow small">May create sites, manage site teams and add new people</span><span class="sw ${hasPerm(r.pid, 'sites') ? 'on' : ''}" aria-hidden="true"></span></button><button class="toggle" data-act="permSet" data-perm="notify" data-id="${esc(r.pid)}" aria-pressed="${hasPerm(r.pid, 'notify')}" style="padding:2px 0"><span class="grow small">May switch notifications for sites they manage without asking you</span><span class="sw ${hasPerm(r.pid, 'notify') ? 'on' : ''}" aria-hidden="true"></span></button><button class="toggle" data-act="permSet" data-perm="allsites" data-id="${esc(r.pid)}" aria-pressed="${hasPerm(r.pid, 'allsites')}" style="padding:2px 0"><span class="grow small"><b>Executive</b>: sees every ${esc(divWord())} and site, read-only</span><span class="sw ${hasPerm(r.pid, 'allsites') ? 'on' : ''}" aria-hidden="true"></span></button>${flatDivs() || hasPerm(r.pid, 'allsites') ? '' : `<div class="stack" style="gap:6px;width:100%;padding:4px 0 2px"><span class="small"><b>Division manager</b> of (sees every site there):</span><div class="seg">${DIVISIONS.map(d => `<button class="${hasPerm(r.pid, 'div:' + d) ? 'on' : ''}" data-act="permSet" data-perm="${esc('div:' + d)}" data-id="${esc(r.pid)}" aria-pressed="${hasPerm(r.pid, 'div:' + d)}">${esc(shortDiv(d))}</button>`).join('')}</div></div>`}` : ''}</div>`).join('')}</div>
       <div class="field"><label for="roleSearch">Make someone a supervisor</label><input id="roleSearch" type="search" placeholder="Type a name" value="${esc(state.roleQuery || '')}" data-bind="roleQuery" autocomplete="off"></div>
-      ${finds.length ? `<div class="list">${finds.map(w => `<div class="li"><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)}</span></span><button class="btn sm" data-act="makeRole" data-id="${w.id}" data-v="supervisor">Make supervisor</button></div>`).join('')}</div>` : ''}` };
+      ${finds.length ? `<div class="list">${finds.map(w => `<div class="li"><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)}</span></span><button class="btn sm" data-act="makeRole" data-id="${esc(w.id)}" data-v="supervisor">Make supervisor</button></div>`).join('')}</div>` : ''}` };
   }
   if (page === 'people') { const ons = PEOPLE.slice().sort((a, b) => a.name.localeCompare(b.name)); return { title: 'People added on site', body: back + (ons.length ? `<div class="list">${ons.map(p => { const aw = (p.certs || []).filter(c => c.status === 'awaiting').length; return `<button class="li" data-act="openWorker" data-id="${esc(p.id)}"><span class="grow"><span class="t">${esc(p.name)}</span><span class="s" style="display:block">${esc(p.company || '')} · added ${esc(fmtDate(p.addedAt))}${p.removed ? ' · removed' : ''}</span></span>${aw ? `<span class="chip warn">${aw} to check</span>` : (!p.idNo && !p.idPhoto ? '<span class="chip bad">No ID</span>' : '')}</button>`; }).join('')}</div>` : '<div class="empty">Nobody has been added on site yet.</div>') }; }
   if (page === 'appts') return { title: 'Appointments', body: back + (APPTS.length ? `<div class="list">${APPTS.map(a => `<button class="li" data-act="openAppt" data-id="${esc(a.id)}"><span class="grow"><span class="t">${esc(WORKER[a.person]?.name || '')}</span><span class="s" style="display:block">${esc(a.title)} · ${esc(fmtDate(a.issuedAt))}</span></span>${a.status === 'signed' ? '<span class="chip good">Signed</span>' : '<span class="chip warn">To sign</span>'}</button>`).join('')}</div>` : '<div class="empty">No appointments made in the app yet.</div>') };
-  if (page === 'hidden') return { title: 'Hidden from the company list', body: back + (HIDDEN.size ? `<div class="list">${[...HIDDEN].map(id => WORKER[id]).filter(Boolean).map(w => `<div class="li"><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)}</span></span><button class="btn sm" data-act="restorePerson" data-id="${w.id}">Put back</button></div>`).join('')}</div>` : '<div class="empty">Nobody is hidden.</div>') };
+  if (page === 'hidden') return { title: 'Hidden from the company list', body: back + (HIDDEN.size ? `<div class="list">${[...HIDDEN].map(id => WORKER[id]).filter(Boolean).map(w => `<div class="li"><span class="grow"><span class="t">${esc(w.name)}</span><span class="s" style="display:block">${esc(w.role)}</span></span><button class="btn sm" data-act="restorePerson" data-id="${esc(w.id)}">Put back</button></div>`).join('')}</div>` : '<div class="empty">Nobody is hidden.</div>') };
   if (page === 'sig') { const cur = s.sig || STATIC.adminSig; const src = cur && !cur.startsWith('data:') ? 'data:image/png;base64,' + cur : cur; return { title: 'Your signature', body: back + `<p class="muted small">Printed on every appointment letter you approve in the app.</p>
-      <div class="card" style="background:#fff;display:flex;justify-content:center;min-height:110px;align-items:center">${src ? `<img src="${src}" alt="Your signature" style="max-height:100px;max-width:100%">` : '<span class="muted">No signature yet</span>'}</div>
+      <div class="card" style="background:#fff;display:flex;justify-content:center;min-height:110px;align-items:center">${src ? `<img src="${imgSrc(src)}" alt="Your signature" style="max-height:100px;max-width:100%">` : '<span class="muted">No signature yet</span>'}</div>
       <div class="rowbtns"><button class="btn grow" data-act="sigDraw">${ic('pen')}Draw it</button><button class="btn grow" data-act="sigUpload">${ic('camera')}Use a picture</button></div>
       ${errLine(s)}${s.sig ? '<button class="btn hivis block" data-act="sigSave">Save signature</button>' : ''}` }; }
   if (page === 'links') return sheetLinks(s, back);
@@ -3081,7 +3100,7 @@ function sheetSettings(s) {
   if (page === 'company') return sheetCompany(s, back);
   if (page === 'lists') {
     const L = s.ld;
-    const ta = (k, label) => `<div class="field"><label for="ls-${k}">${label} <span class="muted small">(one per line)</span></label><textarea id="ls-${k}" class="lstext" data-lbind="${k}">${esc(L[k].join('\n'))}</textarea></div>`;
+    const ta = (k, label) => `<div class="field"><label for="ls-${k}">${label} <span class="muted small">(one per line)</span></label><textarea id="ls-${k}" class="lstext" data-lbind="${esc(k)}">${esc(L[k].join('\n'))}</textarea></div>`;
     const dv = s.ldDiv ?? (L.divisions[0] || ''); const dk = dv ? (L.dailyDiv[dv] = L.dailyDiv[dv] || []) : L.daily;
     const dailyOpts = [{ key: 'dsti', label: 'DSTI' }, { key: 'toolbox', label: 'Toolbox talk' }, ...L.templates.filter(t => t.name.trim() && (!dv || t.divs.includes(dv))).map(t => ({ key: 'tpl:' + t.id, label: t.name }))];
     return { title: 'Lists', body: back + `<p class="muted small">Changes reach every phone within about a minute.</p>
@@ -3089,8 +3108,8 @@ function sheetSettings(s) {
         <div class="list">${dailyOpts.map(o => `<label class="chk"><input type="checkbox" data-lchk="${esc(o.key)}" ${dk.includes(o.key) ? 'checked' : ''}><span>${esc(o.label)}</span></label>`).join('')}</div>
         <span class="muted small">The checks that today’s DSTI calls for are added to the list by themselves.</span></div>
       ${flatDivs() ? '' : ta('divisions', divWord(true, true) + ' (sites are grouped under these)')}${ta('hazards', 'DSTI hazards')}${ta('controls', 'DSTI controls')}${ta('ppe', 'PPE')}${ta('topics', 'Toolbox talk topics')}
-      <div class="field"><span class="lab">Inspection checklists</span><span class="muted small">Tap a division to show or hide a checklist for it.</span>${L.templates.map((t, i) => `<div class="tplbox"><input data-ltpl="${i}" data-f="name" value="${esc(t.name)}" placeholder="Checklist name" aria-label="Checklist name">${t.ref ? `<span class="muted small">${esc(t.ref)} · ${esc(FREQ[t.freq] || '')}</span>` : ''}<div class="seg">${L.divisions.map(x => `<button class="${t.divs.includes(x) ? 'on' : ''}" data-act="ltDiv" data-i="${i}" data-v="${esc(x)}">${esc(x.replace(/ \(ISS\)$/, '').replace('Infrastructure Security Solutions', 'ISS'))}</button>`).join('')}</div><textarea class="lstext" data-ltpl="${i}" data-f="items" aria-label="Checks, one per line">${esc(t.items.join('\n'))}</textarea><button class="btn sm" data-act="listDelTpl" data-i="${i}">Remove this checklist</button></div>`).join('')}<button class="btn sm" data-act="listAddTpl">${ic('plus')}Add a checklist</button></div>
-      <div class="field"><span class="lab">Job types for staff checks</span><span class="muted small">Certificate codes from the platform, for example C01, C23, M03.</span>${L.jobs.map((j, i) => `<div class="tplbox"><input data-ljob="${i}" data-f="name" value="${esc(j.name)}" placeholder="Job name" aria-label="Job name"><input data-ljob="${i}" data-f="req" value="${esc(j.req.join(', '))}" placeholder="C01, C23, M03" aria-label="Certificate codes"><span class="muted small">${esc(j.req.map(c => COMPS[c] ? COMPS[c].name : c + ' (unknown code)').join(' · '))}</span><button class="btn sm" data-act="listDelJob" data-i="${i}">Remove this job type</button></div>`).join('')}<button class="btn sm" data-act="listAddJob">${ic('plus')}Add a job type</button></div>
+      <div class="field"><span class="lab">Inspection checklists</span><span class="muted small">Tap a division to show or hide a checklist for it.</span>${L.templates.map((t, i) => `<div class="tplbox"><input data-ltpl="${esc(i)}" data-f="name" value="${esc(t.name)}" placeholder="Checklist name" aria-label="Checklist name">${t.ref ? `<span class="muted small">${esc(t.ref)} · ${esc(FREQ[t.freq] || '')}</span>` : ''}<div class="seg">${L.divisions.map(x => `<button class="${t.divs.includes(x) ? 'on' : ''}" data-act="ltDiv" data-i="${esc(i)}" data-v="${esc(x)}">${esc(x.replace(/ \(ISS\)$/, '').replace('Infrastructure Security Solutions', 'ISS'))}</button>`).join('')}</div><textarea class="lstext" data-ltpl="${esc(i)}" data-f="items" aria-label="Checks, one per line">${esc(t.items.join('\n'))}</textarea><button class="btn sm" data-act="listDelTpl" data-i="${esc(i)}">Remove this checklist</button></div>`).join('')}<button class="btn sm" data-act="listAddTpl">${ic('plus')}Add a checklist</button></div>
+      <div class="field"><span class="lab">Job types for staff checks</span><span class="muted small">Certificate codes from the platform, for example C01, C23, M03.</span>${L.jobs.map((j, i) => `<div class="tplbox"><input data-ljob="${esc(i)}" data-f="name" value="${esc(j.name)}" placeholder="Job name" aria-label="Job name"><input data-ljob="${esc(i)}" data-f="req" value="${esc(j.req.join(', '))}" placeholder="C01, C23, M03" aria-label="Certificate codes"><span class="muted small">${esc(j.req.map(c => COMPS[c] ? COMPS[c].name : c + ' (unknown code)').join(' · '))}</span><button class="btn sm" data-act="listDelJob" data-i="${esc(i)}">Remove this job type</button></div>`).join('')}<button class="btn sm" data-act="listAddJob">${ic('plus')}Add a job type</button></div>
       ${errLine(s)}<button class="btn hivis block" data-act="saveLists">Save lists</button>` };
   }
   return { title: 'Settings', body: back };
@@ -3137,7 +3156,7 @@ ${adminName()}`;
 }
 function keysPrint(made) {
   const co = esc(COMPANY.short || COMPANY.name || '');
-  const cards = Object.entries(made).map(([pid, k]) => { const w = WORKER[pid] || {}; return `<div class="c"><img src="${qrDataUrl(keyLink(k), 4)}" alt=""><div><b>${esc(w.name || pid)}</b><span>${esc([w.no, w.div].filter(Boolean).join(' · '))}</span><p>Scan with your phone camera, open the link, then add it to your home screen (iPhone: Safari › Share › Add to Home Screen. Android: Chrome › ⋮ › Install app).</p><p>Personal code: <b>${esc(keyShow(k))}</b></p><p class="w">Yours alone. Do not share it.</p></div></div>`; }).join('');
+  const cards = Object.entries(made).map(([pid, k]) => { const w = WORKER[pid] || {}; return `<div class="c"><img src="${imgSrc(qrDataUrl(keyLink(k), 4))}" alt=""><div><b>${esc(w.name || pid)}</b><span>${esc([w.no, w.div].filter(Boolean).join(' · '))}</span><p>Scan with your phone camera, open the link, then add it to your home screen (iPhone: Safari › Share › Add to Home Screen. Android: Chrome › ⋮ › Install app).</p><p>Personal code: <b>${esc(keyShow(k))}</b></p><p class="w">Yours alone. Do not share it.</p></div></div>`; }).join('');
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>H&amp;S on Command Mobile – personal QR codes</title><style>
     body{font-family:Manrope,Arial,sans-serif;margin:12mm;color:#151a23} h1{font-size:14pt;margin:0 0 8mm} .g{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
     .c{display:flex;gap:4mm;border:1px solid #c9d1d9;border-radius:3mm;padding:4mm;break-inside:avoid;font-size:8.5pt} .c img{width:34mm;height:34mm;flex:none}
@@ -3159,13 +3178,14 @@ function sheetLinks(s, back) {
   const by = Object.fromEntries((K || []).map(k => [k.pid, k])); const without = staff.filter(e => !by[e.id]);
   const q = (state.keyQuery || '').trim().toLowerCase(); const list = q.length >= 2 ? staff.filter(e => (e.n + ' ' + (e.no || '')).toLowerCase().includes(q)) : staff;
   const intro = `<p class="muted small">Each person gets their own link and QR code. It opens the app signed in as them: no company code, no picking a name, and nobody can log in someone else’s name. Supervisors, managers and executives still sign in with their PIN on top.</p>
-    <div class="banner info">A link is shown only once, when you make it. Send it, print it or download the list straight away. Lost phone or someone left: stop their link. A new link replaces the old one.</div>`;
+    <div class="banner info">A link is shown only once, when you make it. Send it, print it or download the list straight away. Lost phone or someone left: stop their link. A new link replaces the old one.</div>
+    <p class="muted small">Each link opens the app on up to 4 devices (an iPhone can use 3: the email app, Safari and the home screen app). A further device waits here until you allow it. Someone taken off the staff list loses their link at once.</p>`;
   if (!K) return { title: 'Personal sign-in links', body: back + intro + `<div class="empty">${state.keysErr ? 'Could not load the links. Check your signal and try again.' : 'Loading…'}</div>` };
   const newBox = nMade ? `<section class="card stack" style="gap:10px"><div class="row"><b class="grow">New links, shown only now (${nMade})</b></div>
       <div class="rowbtns"><button class="btn sm dark" data-act="keysCsv">${ic('down')}Download list (CSV)</button><button class="btn sm" data-act="keysPrint">${ic('qr')}Print QR codes</button></div>
       <div class="list">${Object.entries(made).sort((a, b) => (WORKER[a[0]]?.name || '').localeCompare(WORKER[b[0]]?.name || '')).map(([pid, k]) => `<div class="li" style="flex-wrap:wrap"><span class="grow"><span class="t">${esc(WORKER[pid]?.name || pid)}</span></span>
         <span class="rowbtns" style="margin:0;width:100%"><button class="btn sm" data-act="keyCopy" data-id="${esc(pid)}">Copy link</button><a class="btn sm" href="${esc(keyMail(pid, k))}">Email</a><button class="btn sm" data-act="keyQr" data-id="${esc(pid)}">QR</button></span>
-        ${s.qr === pid ? `<div style="width:100%;display:flex;justify-content:center;padding:8px 0"><img src="${qrDataUrl(keyLink(k), 5)}" alt="QR code for ${esc(WORKER[pid]?.name || '')}" style="background:#fff;padding:8px;border-radius:8px"></div>` : ''}</div>`).join('')}</div></section>` : '';
+        ${s.qr === pid ? `<div style="width:100%;display:flex;justify-content:center;padding:8px 0"><img src="${imgSrc(qrDataUrl(keyLink(k), 5))}" alt="QR code for ${esc(WORKER[pid]?.name || '')}" style="background:#fff;padding:8px;border-radius:8px"></div>` : ''}</div>`).join('')}</div></section>` : '';
   const st = e => { const k = by[e.id]; if (!k) return ['No link', '']; return k.first ? ['Opened ' + fmtWhen(k.last || k.first), 'good'] : ['Link made ' + fmtDate(String(k.made).slice(0, 10)) + ', not opened yet', 'warn']; };
   return { title: 'Personal sign-in links', body: back + intro + `
     <div class="kpis"><div class="kpi"><b class="num">${K.length}<span class="muted" style="font-size:1rem"> / ${staff.length}</span></b><span>Staff with a link</span></div><div class="kpi"><b class="num">${K.filter(k => k.first).length}</b><span>Opened their link</span></div></div>
@@ -3173,7 +3193,9 @@ function sheetLinks(s, back) {
     ${newBox}
     <div class="field"><label for="keySearch">Find a person</label><input id="keySearch" type="search" placeholder="Type a name" value="${esc(state.keyQuery || '')}" data-bind="keyQuery" autocomplete="off"></div>
     <div class="list">${list.slice(0, q.length >= 2 ? 40 : 300).map(e => { const [t, c] = st(e); const k = by[e.id];
-      return `<div class="li" style="flex-wrap:wrap"><span class="grow"><span class="t">${esc(e.n)}</span><span class="s" style="display:block">${esc((e.r || []).join(' / ') || e.d || '')}</span></span><span class="chip ${c}">${esc(t)}</span>
+      const dv = k ? `<button class="chip ${k.waiting ? 'warn' : ''}" data-act="keyDevs" data-id="${esc(e.id)}" style="cursor:pointer">${k.waiting ? esc(k.waiting) + ' waiting · ' : ''}${esc(k.devices || 0)} device${(k.devices || 0) === 1 ? '' : 's'}</button>` : '';
+      const dl = k && state.devOpen === e.id ? `<div style="width:100%" class="stack">${state.devList === null ? '<p class="muted small">Loading the devices…</p>' : state.devList === 'err' ? '<p class="muted small">Could not load the devices.</p>' : !(state.devList || []).length ? '<p class="muted small">Not opened on any device yet.</p>' : (state.devList || []).map(d => `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="grow small"><b>${esc(d.kind)}</b><span class="muted" style="display:block">${d.status === 'waiting' ? 'Waiting since ' + esc(fmtWhen(d.first)) : 'First used ' + esc(fmtWhen(d.first)) + ' · last ' + esc(fmtWhen(d.last))}</span></span>${d.status === 'waiting' ? `<button class="btn sm dark" data-act="keyDevSet" data-id="${esc(d.id)}" data-allow="1">Allow</button>` : ''}<button class="btn sm" data-act="keyDevSet" data-id="${esc(d.id)}" data-allow="0">${state._devArmed === d.id ? 'Tap again to take it off' : d.status === 'waiting' ? 'Keep blocked' : 'Take off'}</button></div>`).join('')}</div>` : '';
+      return `<div class="li" style="flex-wrap:wrap"><span class="grow"><span class="t">${esc(e.n)}</span><span class="s" style="display:block">${esc((e.r || []).join(' / ') || e.d || '')}</span></span>${dv}<span class="chip ${c}">${esc(t)}</span>${dl}
         <span class="rowbtns" style="margin:0;width:100%;justify-content:flex-end">${made[e.id] ? '<span class="muted small">Made just now</span>' : k ? `<button class="btn sm" data-act="keysMake" data-id="${esc(e.id)}" data-renew="1">${state._keysArmed === e.id ? 'Tap again: the old link stops' : 'New link'}</button><button class="btn sm" data-act="keyStop" data-id="${esc(e.id)}">${state._keyStopArmed === e.id ? 'Tap again to stop' : 'Stop link'}</button>` : `<button class="btn sm dark" data-act="keysMake" data-id="${esc(e.id)}">Make link</button>`}</span></div>`; }).join('')}</div>` };
 }
 function listsDraft() {
@@ -3352,6 +3374,7 @@ const H = {
   openEvent: el => {
     const e = EVENTS.find(x => String(x.id) === el.dataset.id); if (!e) return;
     const go = sh => { state.sheet = sh; renderSheet(); };
+    if (isAdmin() && e.kind === 'security') return go({ kind: 'settings', page: /^PIN /.test(e.title || '') ? 'roles' : 'links' });
     if (isAdmin() && e.kind === 'request') return go({ kind: 'settings', page: 'requests' });
     if (isAdmin() && e.kind === 'cert') return go({ kind: 'settings', page: 'people' });
     if (e.kind === 'sign') { const a = APPTS.find(x => x.person === ME.id && x.status === 'to sign'); if (a) return go({ kind: 'appt', id: a.id }); }
@@ -3430,6 +3453,15 @@ const H = {
     catch { toast('Could not stop the link. Try again.'); }
     renderSheet();
   },
+  keyRetry: () => { location.reload(); },
+  keyDevs: async el => { const id = el.dataset.id; if (state.devOpen === id) { state.devOpen = ''; renderSheet(); return; } state.devOpen = id; state.devList = null; renderSheet();
+    try { state.devList = await rpc('hs_key_devices', { tok: state.tok, pid: id }); } catch { state.devList = 'err'; } if (state.devOpen === id) renderSheet(); },
+  keyDevSet: async el => { const id = +el.dataset.id, allow = el.dataset.allow === '1', who = state.devOpen;
+    if (!allow && state._devArmed !== id) { state._devArmed = id; renderSheet(); setTimeout(() => { if (state._devArmed === id) { state._devArmed = 0; renderSheet(); } }, 4000); return; }
+    state._devArmed = 0;
+    try { await rpc('hs_key_device_set', { tok: state.tok, dev: id, allow }); toast(allow ? 'Device allowed. They can open the app on it now.' : 'Device taken off. The link no longer opens the app on it.');
+      state.devList = await rpc('hs_key_devices', { tok: state.tok, pid: who }); await loadKeys(true); }
+    catch { toast('Could not change the device. Try again.'); } renderSheet(); },
   keyCopy: async el => { const k = ((state.sheet || {}).made || {})[el.dataset.id]; if (!k) return; try { await navigator.clipboard.writeText(keyLink(k)); toast('Link copied'); } catch { toast(keyLink(k)); } },
   keyQr: el => { const s = state.sheet; s.qr = s.qr === el.dataset.id ? '' : el.dataset.id; renderSheet(); },
   keysCsv: () => keysCsv((state.sheet || {}).made || {}),
@@ -3658,7 +3690,7 @@ if (DATA) initData(DATA);
 render();
 initCaps();
 setTimeout(() => { if (state.mode === 'connecting') setMode('local'); if (DATA) onData(); }, 11000);
-if (navigator.webdriver) window.__t = { get state() { return state; }, get ME() { return ME; }, get SITES() { return SITES; }, render, renderSheet, renderMain, canManage, canLead, loadAppUse, tipsPref, isSheRep, personal, siteRoleOf, actsFor, tplFor, get WORKER() { return WORKER; }, get SWP() { return SWP; }, get SWP_DATA() { return SWP_DATA; }, incState, conStatus, howUrl, levelOf, keyMail, get PERMS() { return PERMS; } };   // automated tests only
+if (navigator.webdriver) window.__t = { get state() { return state; }, get ME() { return ME; }, get SITES() { return SITES; }, render, renderSheet, renderMain, canManage, canLead, loadAppUse, tipsPref, isSheRep, personal, siteRoleOf, actsFor, tplFor, get WORKER() { return WORKER; }, get SWP() { return SWP; }, get SWP_DATA() { return SWP_DATA; }, incState, conStatus, howUrl, levelOf, keyMail, imgSrc, get PERMS() { return PERMS; } };   // automated tests only
 window.__hs = { loadFeed: () => loadFeed(), refreshBoot: () => refreshBoot(), people: () => PEOPLE, events: () => EVENTS, members: () => MEMBERS, sites: () => SITE_LIST, loadActivity: () => loadActivity(), pushStatus: () => state.push, open: s => { state.sheet = s; renderSheet(); }, tour: () => startTour(true) };
 })();
 </script>
