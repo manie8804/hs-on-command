@@ -610,7 +610,7 @@ const divsLed = (pid = ME.id) => PERMS.filter(p => p.pid === pid && String(p.per
 const seesWide = () => !!SUPA && isSup() && !isAdmin() && (isExec() || divsLed().length > 0);
 const levelOf = pid => roleOf(pid) === 'admin' ? 'Safety Manager' : roleOf(pid) !== 'supervisor' ? 'Staff' : hasPerm(pid, 'allsites') ? 'Executive' : divsLed(pid).length ? 'Division manager' : 'Supervisor';
 // the how-to videos page (hsoncommand.co.za/how/), opened at the video for this person's level
-const howUrl = pid => { const lv = levelOf(pid); const a = lv === 'Staff' ? 'staff' : lv === 'Supervisor' ? 'supervisor' : (lv === 'Executive' || lv === 'Division manager') ? 'manager' : ''; return new URL((/\/(test|demo)\//.test(location.pathname) ? '../' : '') + 'how/' + (a ? '#' + a : ''), location.href).href; };
+const howUrl = pid => { const lv = levelOf(pid); const a = lv === 'Staff' ? 'staff' : lv === 'Supervisor' ? 'supervisor' : (lv === 'Executive' || lv === 'Division manager') ? 'manager' : ''; return new URL((/^\/[^/]+\//.test(location.pathname) ? '../' : '') + 'how/' + (a ? '#' + a : ''), location.href).href; };
 // a SHE representative (appointment A04), signed in with their own link, may log workplace inspections on their sites
 const isSheRep = (sid = state.site) => !!SUPA && personal() && state.authRole === 'worker' && !!sid && !!siteRoleOf(sid) && ((WORKER[ME.id] || {}).ap || []).includes('A04');
 // opened with a personal link: the database knows who this is, so there is no changing user on this device
@@ -1175,6 +1175,8 @@ async function pushOn() {
   if (sub && have && (have.length !== want.length || have.some((v, i) => v !== want[i]))) { try { await sub.unsubscribe(); } catch {} sub = null; }
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
   await rpc('hs_push_save', { tok: state.tok || null, me: ME.id, sub: sub.toJSON(), ua: navigator.userAgent.slice(0, 200) });
+  // a new subscription (e.g. the app moved from the site root to its own folder): stop sending to the old one
+  const was = store.get('hsoc-push', null); if (was && was.endpoint && was.endpoint !== sub.endpoint) rpc('hs_push_remove', { endpoint: was.endpoint }).catch(() => {});
   store.set('hsoc-push', { want: true, pid: ME.id, endpoint: sub.endpoint, at: Date.now() }); state.push = 'on';
   return 'on';
 }
@@ -1451,10 +1453,12 @@ function startTour(force) {
   window.addEventListener('resize', show); show();
 }
 function welcomeKey() { return 'hsoc-welcome-' + (ME && ME.id || ''); }
+// the how-to page (…/how/) notes when most of a video was watched on this phone or laptop; the app then doesn't show it again
+const howWatched = () => { try { return !!JSON.parse(localStorage.getItem('hsoc-how-watched') || 'null'); } catch { return false; } };
 function howLevel(pid) { const lv = levelOf(pid); return lv === 'Staff' ? 'staff' : lv === 'Supervisor' ? 'supervisor' : 'manager'; }
 function maybeTour() { if (navigator.webdriver) return;   // not during automated tests
   // first open: the how-to video for the person's level, before anything else (watch first, then install and use)
-  if (hsVideos() && SUPA && DATA && ME && ME.id && ME.id !== 'owner' && !ownerMode && !state.needCode && !state.needSignIn && !state.flow && !state.sheet && !store.get(welcomeKey(), false)) { state.sheet = { kind: 'welcome' }; renderSheet(); return; }
+  if (hsVideos() && SUPA && DATA && ME && ME.id && ME.id !== 'owner' && !ownerMode && !state.needCode && !state.needSignIn && !state.flow && !state.sheet && !store.get(welcomeKey(), false)) { if (howWatched()) store.set(welcomeKey(), true); else { state.sheet = { kind: 'welcome' }; renderSheet(); return; } }
   if (!state._tourArmed && DATA && ME && !state.needCode && !state.needSignIn && !state.needPin && !state.flow && !state.sheet && !store.get(tourKey(), false)) { state._tourArmed = true; setTimeout(() => { state._tourArmed = false; if (state.tab === 'home' && !state.sheet) startTour(false); }, 1200); } }
 function render() { renderOwnerBar(); seenPing(); if (isAdmin() && !state.appUse) loadAppUse(); $('#demoBar').hidden = !DATA || !!state.needCode || store.get('sheq-demo-hidden', false); renderPill(); renderBell(); renderNav(); renderMain(); renderOffice(); renderSheet(); maybeTour(); }
 function viewCode() {
@@ -2413,12 +2417,14 @@ function sheetQrCards() {
   return { title: 'Crew QR cards', body: `<p class="muted small">Each worker carries one of these on their card or hard hat. For a demo, show this screen on a laptop and scan a code with the phone.</p><div class="qrgrid">${crew.map(w => `<div class="qrcard"><img src="${qrDataUrl('SHEQ:' + w.id, 4)}" alt="QR code for ${esc(w.name)}"><b>${esc(w.name)}</b><span>${esc(w.no)} · ${esc(w.role)}</span></div>`).join('')}</div>` };
 }
 function sheetWelcome() {
-  const lv = howLevel(ME.id), base = new URL((/\/(test|demo)\//.test(location.pathname) ? '../' : '') + 'how/', location.href).href;
+  const lv = howLevel(ME.id), base = new URL((/^\/[^/]+\//.test(location.pathname) ? '../' : '') + 'how/', location.href).href;
   const mins = { staff: '2', supervisor: '3', manager: '4' }[lv]; const first = (ME.name || '').split(' ')[0] || '';
-  return { title: 'Welcome' + (first ? ', ' + first : ''), body: `<p>Watch this short video first (about ${mins} minutes). It shows how to put the app on your phone and laptop, and how to use it.</p>
+  return { title: 'Welcome' + (first ? ', ' + first : ''), body: `<p>Already watched the how-to video from your email? Tap Continue.</p>
+    <button class="btn hivis block" data-act="welcomeDone" style="margin-top:8px">Continue</button>
+    <p style="margin-top:16px">Not yet? Watch it here first (about ${mins} minutes). It shows how to put the app on your phone and laptop, and how to use it.</p>
     <video controls playsinline preload="metadata" poster="${esc(base)}poster-${lv}.jpg" style="width:100%;aspect-ratio:16/9;border-radius:10px;background:#0d1117;margin-top:10px"><source src="${esc(base)}${lv}.mp4" type="video/mp4"></video>
     <p class="muted small" style="margin-top:8px">You can watch it again any time: menu › How-to videos.</p>
-    <button class="btn hivis block" data-act="welcomeDone" style="margin-top:10px">I've watched it – continue</button>` };
+    <button class="btn block" data-act="welcomeDone" style="margin-top:10px">I've watched it – continue</button>` };
 }
 function sheetMyLink() {
   if (!personal()) return { title: 'Another device', body: '<div class="empty">Open the app with your personal link first.</div>' };

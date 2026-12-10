@@ -610,7 +610,7 @@ const divsLed = (pid = ME.id) => PERMS.filter(p => p.pid === pid && String(p.per
 const seesWide = () => !!SUPA && isSup() && !isAdmin() && (isExec() || divsLed().length > 0);
 const levelOf = pid => roleOf(pid) === 'admin' ? 'Safety Manager' : roleOf(pid) !== 'supervisor' ? 'Staff' : hasPerm(pid, 'allsites') ? 'Executive' : divsLed(pid).length ? 'Division manager' : 'Supervisor';
 // the how-to videos page (hsoncommand.co.za/how/), opened at the video for this person's level
-const howUrl = pid => { const lv = levelOf(pid); const a = lv === 'Staff' ? 'staff' : lv === 'Supervisor' ? 'supervisor' : (lv === 'Executive' || lv === 'Division manager') ? 'manager' : ''; return new URL((/\/(test|demo)\//.test(location.pathname) ? '../' : '') + 'how/' + (a ? '#' + a : ''), location.href).href; };
+const howUrl = pid => { const lv = levelOf(pid); const a = lv === 'Staff' ? 'staff' : lv === 'Supervisor' ? 'supervisor' : (lv === 'Executive' || lv === 'Division manager') ? 'manager' : ''; return new URL((/^\/[^/]+\//.test(location.pathname) ? '../' : '') + 'how/' + (a ? '#' + a : ''), location.href).href; };
 // a SHE representative (appointment A04), signed in with their own link, may log workplace inspections on their sites
 const isSheRep = (sid = state.site) => !!SUPA && personal() && state.authRole === 'worker' && !!sid && !!siteRoleOf(sid) && ((WORKER[ME.id] || {}).ap || []).includes('A04');
 // opened with a personal link: the database knows who this is, so there is no changing user on this device
@@ -1175,6 +1175,8 @@ async function pushOn() {
   if (sub && have && (have.length !== want.length || have.some((v, i) => v !== want[i]))) { try { await sub.unsubscribe(); } catch {} sub = null; }
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
   await rpc('hs_push_save', { tok: state.tok || null, me: ME.id, sub: sub.toJSON(), ua: navigator.userAgent.slice(0, 200) });
+  // a new subscription (e.g. the app moved from the site root to its own folder): stop sending to the old one
+  const was = store.get('hsoc-push', null); if (was && was.endpoint && was.endpoint !== sub.endpoint) rpc('hs_push_remove', { endpoint: was.endpoint }).catch(() => {});
   store.set('hsoc-push', { want: true, pid: ME.id, endpoint: sub.endpoint, at: Date.now() }); state.push = 'on';
   return 'on';
 }
@@ -2415,7 +2417,7 @@ function sheetQrCards() {
   return { title: 'Crew QR cards', body: `<p class="muted small">Each worker carries one of these on their card or hard hat. For a demo, show this screen on a laptop and scan a code with the phone.</p><div class="qrgrid">${crew.map(w => `<div class="qrcard"><img src="${qrDataUrl('SHEQ:' + w.id, 4)}" alt="QR code for ${esc(w.name)}"><b>${esc(w.name)}</b><span>${esc(w.no)} · ${esc(w.role)}</span></div>`).join('')}</div>` };
 }
 function sheetWelcome() {
-  const lv = howLevel(ME.id), base = new URL((/\/(test|demo)\//.test(location.pathname) ? '../' : '') + 'how/', location.href).href;
+  const lv = howLevel(ME.id), base = new URL((/^\/[^/]+\//.test(location.pathname) ? '../' : '') + 'how/', location.href).href;
   const mins = { staff: '2', supervisor: '3', manager: '4' }[lv]; const first = (ME.name || '').split(' ')[0] || '';
   return { title: 'Welcome' + (first ? ', ' + first : ''), body: `<p>Already watched the how-to video from your email? Tap Continue.</p>
     <button class="btn hivis block" data-act="welcomeDone" style="margin-top:8px">Continue</button>
